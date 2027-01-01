@@ -328,6 +328,70 @@
     ]
   },
   {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/25/104000.000000000-4f55e8dff9e8debc.wav",
+    "start": "00:00.00",
+    "end": "00:03.00",
+    "labels": [
+      "no_activity"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/25/104000.000000000-4f55e8dff9e8debc.wav",
+    "start": "00:03.00",
+    "end": "00:06.00",
+    "labels": [
+      "activity"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/25/104000.000000000-4f55e8dff9e8debc.wav",
+    "start": "00:06.00",
+    "end": "00:09.00",
+    "labels": [
+      "activity"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/25/104000.000000000-4f55e8dff9e8debc.wav",
+    "start": "00:09.00",
+    "end": "00:12.00",
+    "labels": [
+      "no_activity"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/25/104000.000000000-4f55e8dff9e8debc.wav",
+    "start": "00:12.00",
+    "end": "00:15.00",
+    "labels": [
+      "no_activity"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/25/104000.000000000-4f55e8dff9e8debc.wav",
+    "start": "00:15.00",
+    "end": "00:18.00",
+    "labels": [
+      "activity"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/25/104000.000000000-4f55e8dff9e8debc.wav",
+    "start": "00:18.00",
+    "end": "00:21.00",
+    "labels": [
+      "activity"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/25/104000.000000000-4f55e8dff9e8debc.wav",
+    "start": "00:21.00",
+    "end": "00:24.00",
+    "labels": [
+      "no_activity"
+    ]
+  },
+  {
     "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/25/141000.000000000-4e887aa4034fca80.wav",
     "start": "00:00.00",
     "end": "00:03.00",
