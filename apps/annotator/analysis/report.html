@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When to record · Four WAVs from mm</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e6eeed;color:#173044;font:16px/1.48 Arial,sans-serif;font-variant-numeric:tabular-nums}
+section{background:white;max-width:920px;margin:32px auto;padding:clamp(16px,5vw,55px)}
+header,.ticks{display:flex;justify-content:space-between}header{font-weight:bold;letter-spacing:1.6px;text-transform:uppercase;color:#08746d;font-size:.81em;border-top:3px solid;padding-top:10px}
+h1,h2{letter-spacing:-.042em;line-height:1.1;margin:.6em 0 .4em;font-size:2.35em}h2{font-size:2em}
+h3{margin:1.1em 0 .3em;font-size:1.16em}p{margin:.5em 0 .9em}strong{color:#006d65}
+table{width:100%;border-collapse:collapse;font-size:.89em}td,th{border-bottom:1px solid #dfe6e9;padding:.43em .5em;text-align:right}
+td:first-child,th:first-child,.note{text-align:left}th{font-size:.92em;color:#466071;background:#edf3f4}
+#files tr:last-child,#sensitivity tr:nth-child(6),#methods tr:nth-child(11){background:#dff5ee;color:#005b53;font-weight:bold}
+.bar{background:#087c73;height:7px}#sensitivity td:last-child{width:36%}
+aside,pre{background:#e8f6f1;padding:1em 1.15em;margin-top:1em}pre{font: .92em/1.55 monospace;color:#eaf9f4;background:#123046;white-space:pre-wrap}
+small,.caption,.ticks{font-size:.86em;color:#456070}.scroller{overflow-x:auto}article{margin-top:1.1em}
+.plot{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:3px 8px;margin-top:4px}
+.plot small{text-align:right;font-size:.78em;line-height:1.42}.ticks{font-size:.76em}
+.scale{position:relative;height:100%}.scale span{position:absolute;right:0;line-height:1}.scale span:nth-child(2){top:44%}.scale span:nth-child(3){top:71%}.scale span:last-child{bottom:0}
+svg,canvas{display:block;width:100%;background:#eef2f5;height:26px}canvas{height:78px;background:#11182f}
+.gradient{display:inline-block;width:90px;height:9px;background:linear-gradient(to right,#11182f,#34478e,#9b4390,#f67c53,#fff3a5)}
+audio{display:block;height:34px;width:100%;margin:7px 0}
+#replays td{vertical-align:top;padding-top:.7em}#replays .note{width:50%}#replays td:first-child{white-space:nowrap}
+@media(max-width:640px){body{font-size:14px}section{margin:0 auto 12px}.scroller table{min-width:610px}td,th{padding:.32em}header{letter-spacing:.8px}pre{font-size:.78em}h1,h2{font-size:1.8em}}
+@page{size:A4;margin:0}
+@media print{body{font-size:13.5px;line-height:1.42;background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+section{margin:0;break-before:page;padding:37px 43px}section:first-child{break-before:auto}audio,.listen{display:none}.scroller{overflow:visible}
+td,th{padding:.29em .45em}article{margin-top:14px}.plot small{line-height:1.53}canvas{height:75px}svg{height:22px}#replays td{padding:.8em .45em}}
+</style></head>
+<body>
+<section>
+<header>MM &nbsp; / &nbsp; Recording trigger <span>01 &nbsp; Findings</span></header>
+<h1>When should recording start?</h1>
+<p><strong>Check the change between samples half a millisecond apart.</strong> In consecutive 100 ms blocks, this triggered at 0.30 s in 050000 and stayed off for all 6,147 complete background blocks. It also caught all six test excerpts, including a high-frequency burst.</p>
+<table id="files"><tr><th>File</th><th>Length</th><th>Step peak, dBFS</th><th>Blocks over −51</th><th>First trigger</th></tr>{{files}}</table>
+<p class="caption">The 577 flagged blocks total 57.7 seconds. Only the files have labels. We cannot count missed events or unwanted triggers within 050000 without marking individual sounds.</p>
+<h3>A small streaming detector</h3>
+<p>Slow fluctuations dominate the raw waveform. Taking differences suppresses that rumble. At 24 kHz, keeping every twelfth sample for the calculation gives exactly 0.5 ms spacing. Save audio at full rate.</p>
+<pre>For each 100 ms block of 2,400 signed 16-bit samples
+    S = samples at indices 0, 12, 24, …, 2388
+    E = sum((S[i] − S[i−1])² for i = 1…199)
+    Trigger when E ≥ 1697278
+    Save the triggering block and stop after 10 quiet blocks</pre>
+<p class="caption">Use 64-bit multiplication and accumulation. The threshold is −51 dBFS for 10 log₁₀(E / (199 × 32768²)). This takes 1,990 squares per second with no FFT, logarithm or division at runtime. Keeping the current block costs 4,800 bytes.</p>
+<h3>What changing the threshold costs</h3>
+<table id="sensitivity"><tr><th>Threshold, dBFS</th><th>Quiet hits</th><th>050000 hits</th><th>Flagged blocks in 050000</th></tr>{{sensitivity}}</table>
+<p><strong>Why −51 dBFS?</strong> Across all 2,400 block offsets, the highest background score was −57.17 dBFS. Adding 6 dB for gain changes and rounding up gives −51. Every offset yielded zero quiet hits and 562–594 hits in 050000 at original gain.</p>
+<aside><strong>Use a one-second release to reduce repeated starts.</strong> On 050000 this joins 173 runs into {{spans}} recordings totaling {{saved}} seconds, including the quiet tails. All three background files still produce zero recordings. The release time is a suggested policy.</aside>
+</section>
+<section>
+<header>MM &nbsp; / &nbsp; Method comparison <span>02 &nbsp; Evidence</span></header>
+<h2>Frequency-count variance works</h2>
+<p>Count FFT bins above −70 dBFS per frame. In 100 ms, the peak variance reached <strong>2,627.56 bins²</strong> in 050000 and <strong>2.89 bins²</strong> in background. The median was 0.22 in both. Large fluctuations distinguish particular moments, while most windows overlap.</p>
+<div class="scroller"><table><tr><th>Window</th><th>Limit, bins²</th><th>Fixed hits</th><th>Quiet at +6</th><th>Relative hits</th><th>Step hits</th></tr>{{sweep}}</table></div>
+<p class="caption">Hits show the share of 050000 decisions above threshold. Fixed uses −70 dBFS. Relative uses median bin power +20 dB. Quiet at +6 counts fixed-rule background crossings with 6 dB extra gain.</p>
+<p>At +6 dB the 100 ms rule flags <strong>277 quiet windows</strong>. Raising the limit to 30 bins² removes these, retaining 208 of 2,014 hits at normal gain. A gain-independent rule using one second, median +20 dB and variance above 138.44 bins² first fires at 2.304 s.</p>
+<h3>Common 100 ms comparison</h3>
+<div class="scroller"><table id="methods"><tr><th>Score</th><th>Quiet max</th><th>050000 max</th><th>Limit</th><th>Hits</th><th>First, s</th><th>Quiet at +6</th></tr>{{methods}}</table></div>
+<p class="caption">Calibration gives zero original-gain background hits. Level thresholds add 6 dB to the background maximum and round up. Other thresholds use 1.25 × the maximum. We compare unrounded values using &gt;. The combined rule uses the larger margin over the 1 ms means and first difference limits.</p>
+<p>Here all methods run every 21.33 ms, giving 14,059 decisions in 050000 and 28,807 in background. Overlap changes the first trigger time. Hit percentages cannot establish recall.</p>
+<aside><strong>Raw loudness is fragile.</strong> Only 1.21 dB separates its peaks. The 250–500 Hz band gives a 35.93 dB gap. The 0.5 ms step gives 32.14 dB without an FFT.</aside>
+</section>
+<section>
+<header>MM &nbsp; / &nbsp; Signal traces <span>03 &nbsp; Recordings</span></header>
+<h2>Where the energy changes</h2>
+<p class="caption">Each chart spans one file. Spectra use a compressed frequency axis and a common power scale from −105 <span class="gradient"></span> −45 dBFS. Bright colors mark high bin power. Dashed lines show trigger limits.</p>
+{{charts}}
+<p class="caption"><strong>Step</strong> uses 100 ms blocks from −85 to −20 dBFS. <b>Count</b> shows log₁₀(1 + variance) from 0 to 3.5 with a −70 dBFS bin cutoff. <b>RMS</b> spans −60 to 0 dBFS. Each column displays its peak to preserve short bursts. The shorter file has a finer time scale.</p>
+</section>
+<section>
+<header>MM &nbsp; / &nbsp; Validation <span>04 &nbsp; Replay</span></header>
+<h2>Which sounds would you keep?</h2>
+<p>These are candidate sounds from 050000. The timestamps identify the source excerpts. The last three columns give detection delay in milliseconds from a controlled insertion into background.</p>
+<p class="listen caption">Play the original two-second clips at a comfortable volume. Each starts half a second before the test excerpt, except at the beginning of the file. The clips retain the recorder’s original levels.</p>
+<div class="scroller"><table id="replays"><tr><th>Time</th><th class="note">Acoustic evidence</th><th>Block</th><th>Count</th><th>1 ms means</th></tr>{{replays}}</table></div>
+<p class="caption">For each test, mix 500 ms of source audio into 030500 with a 10 ms fade-in, starting at 1.000, 1.025, 1.050 or 1.075 s. The block detector runs every 100 ms. Count and 1 ms means run every 21.33 ms. A miss means no crossing within 500 ms. This measures replay response, not delay from a human-labeled onset.</p>
+<h3>Where the detector can miss</h3>
+<p>Sampling every 0.5 ms makes pure tones at multiples of 2 kHz invisible and can miss brief impulses. The 1 ms alternative compares changes in successive millisecond averages. It responds earlier to the opening tones but misses the last burst. The count method catches it and reacts faster in these replays, at the cost of about 47 FFTs per second.</p>
+<h3>How far the evidence goes</h3>
+<p>For the FFT, subtract the frame mean, apply a 1,024-sample Hann window with 50% overlap and count bins 1–511 above the cutoff. Take the population variance of those counts over the last 3, 10, 22 or 45 full frames for 100, 250, 500 or 1,000 ms.</p>
+<p> Leaving each quiet file out of calibration in turn produced zero held-out runs for the 0.5 ms step and the −70 dBFS count rule at original gain. The gain test scales the signal digitally by ±6 dB. It cannot reproduce different microphones or unfamiliar background sounds.</p>
+<aside><strong>Next field check.</strong> Mark the desired intervals in 050000, especially the last burst, then freeze the threshold and test new recordings. Measure missed events and false starts per hour before relying on the trigger. One positive file and 614.82 seconds of background cannot establish either rate.</aside>
+</section>
+<script>
+const colors = [[17,24,47],[52,71,142],[155,67,144],[246,124,83],[255,243,165]]
+for (const canvas of document.querySelectorAll('canvas')) {
+  const ctx = canvas.getContext('2d')
+  const im = ctx.createImageData(canvas.width,canvas.height)
+  const data = atob(canvas.dataset.spectrum)
+  for (let i=0;i<data.length;i++) {
+    const v=data.charCodeAt(i)*4/255, j=Math.min(3,Math.floor(v))
+    for (let c=0;c<3;c++) im.data[i*4+c]=colors[j][c]+(v-j)*(colors[j+1][c]-colors[j][c])
+    im.data[i*4+3]=255
+  }
+  ctx.putImageData(im,0,0)
+}
+</script></body></html>

@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Recording triggers · MM audio study</title>
+<style>
+:root{--ink:#172b37;--muted:#516875;--line:#d6e0e4;--a:#007263;--b:#6643ad;--paper:#f4f7f8;--green:#def4eb;--warn:#9b4113}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1120px,94%);margin:0 auto 60px}
+header,section{margin-top:24px}
+.top,.row,.controls,.legend,.stats,.split{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top{justify-content:space-between;font-size:13px;font-weight:650}
+.kicker,.tag,th{font-size:11px;letter-spacing:.08em;font-weight:720;text-transform:uppercase}
+.kicker{color:var(--a);display:flex;align-items:center;gap:9px}
+.kicker svg{width:26px;height:26px}
+a,button{color:var(--a);font-weight:620;cursor:pointer}
+a{text-underline-offset:3px}
+button{font:inherit;background:none;border:0;padding:0;text-align:left}
+:focus-visible{outline:3px solid #d39213;outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(32px,5vw,47px);letter-spacing:-.05em;line-height:1.13;margin:24px 0 10px}
+h2{font-size:23px;letter-spacing:-.035em;line-height:1.25}
+h3{font-size:17px}
+p,small,.fine{color:var(--muted)}
+p{max-width:83ch}
+b{color:var(--ink)}
+section{background:white;border:1px solid var(--line);border-radius:16px;padding:24px}
+.row{justify-content:space-between}
+.controls{margin:20px 0 12px}
+.controls label{display:grid;gap:6px;flex:2 1 270px;min-width:0;font-size:13px;font-weight:650}
+.controls label:nth-child(2){flex:1 1 140px}
+select{font:inherit;font-weight:520;width:100%;height:42px;border:1px solid #c1cfd6;border-radius:8px;background:white;color:var(--ink);padding:0 10px}
+.a,.b{font-weight:670}
+.a{color:var(--a)}
+.b{color:var(--b)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);background:#f1f6f7;padding:15px;border-radius:10px;margin-bottom:12px}
+.stats>div>span{font-size:12px;color:var(--muted)}
+.stats strong{display:block;font-size:20px;letter-spacing:-.02em}
+.fine,small,.legend{font-size:13px}
+.legend{gap:16px;margin:17px 0 6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:15px;height:10px;background:var(--a);display:inline-block}
+.legend .hold{background:#a7dccc}
+.legend .off{background:#edf1f3}
+.track{display:grid;grid-template-columns:130px minmax(0,1fr) 96px 70px;align-items:center;gap:12px}
+button.track{width:100%;border-top:1px solid #e6ecef;padding:8px 0;color:inherit;line-height:1.25;font-size:13px}
+.track:hover,.track.chosen{background:#f2f8f7}
+.track strong{font-size:14px}
+.track small{display:block;font-size:11px;margin-top:3px}
+.track>span:nth-last-child(-n+2){text-align:right;padding-right:4px}
+.track svg,.zoom svg{display:block;width:100%;height:32px}
+.ticks{font-size:11px;display:flex;justify-content:space-between;color:var(--muted)}
+.axis{font-size:11px;text-align:right;padding:3px 0;color:var(--muted)}
+.zoom{border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:10px}
+.zoom input{width:100%;accent-color:var(--a);margin:14px 0 4px;cursor:pointer}
+.zoom svg{height:92px}
+.zoom .row{margin-bottom:10px}
+#where{font-size:14px}
+#state{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;margin-top:5px}
+#state span{display:block;font-weight:400;color:var(--muted)}
+#rankings p{margin-top:8px}
+.wrap{overflow:auto;margin-top:16px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}
+td,th{padding:9px 8px;text-align:right;border-bottom:1px solid #e4eaee}
+th{color:var(--muted);background:#f3f6f7;letter-spacing:.04em}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:white;z-index:1}
+td button{color:var(--ink);font-weight:550}
+td button:hover{text-decoration:underline}
+tr.sel td:first-child,tr.sel{background:#e5f6ef}
+tr.ref td:first-child,tr.ref{background:#f3effc}
+td .bar{display:inline-block;vertical-align:middle;background:#e6eeef;width:85px;height:7px;margin-right:10px}
+td .bar i{display:block;background:var(--a);height:100%}
+td .val{display:inline-block;width:4em}
+.fail{color:var(--warn);font-weight:700}
+.split{align-items:flex-start;margin-top:17px;gap:24px}
+.split article{flex:1 1 240px}
+article p{margin-top:6px;font-size:14px}
+details{margin-top:15px}
+summary{font-weight:650;cursor:pointer;color:var(--a)}
+details p{font-size:14px;margin-top:10px}
+@media(max-width:730px){
+nav.row{justify-content:flex-start;gap:8px 14px}main{width:96%}header{padding:0 6px}section{padding:13px;margin-top:16px;border-radius:12px}
+.track{grid-template-columns:87px minmax(0,1fr) 55px 42px;gap:4px}
+.track strong{font-size:12px}.track small,.ticks,.axis{font-size:10px}.track>span:nth-last-child(-n+2){padding-right:0}
+button.track{font-size:12px}.stats{grid-template-columns:1fr 1fr;gap:8px;padding:10px}.stats strong{font-size:17px}
+.controls{gap:10px;margin-top:15px}.controls label{flex:1 1 100%}
+.controls label:nth-child(2){order:3}td:first-child,th:first-child{max-width:135px;white-space:normal}
+td button{font-size:12px}td .bar{width:44px}td,th{padding:8px 5px}
+.zoom{padding:10px}.legend{gap:10px;font-size:12px}
+}
+@media print{
+@page{size:A4 portrait;margin:11mm}
+body{background:white;font-size:10pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+main{width:100%;margin:0}section,header{padding:0;margin:13px 0 0;border:none}
+nav,input,details,.interactive{display:none!important}.controls{flex-wrap:nowrap;gap:6px}
+.controls label{min-width:0;flex:1 1 220px;font-size:11px}.controls label:nth-child(2){flex:0 0 100px}
+select{padding:0;height:25px;appearance:none;border:none}h1{font-size:29px;margin:8px 0}h2{font-size:18px}
+#rankings{break-before:page}.wrap{overflow:visible}td,th,td button{font-size:9px;padding:4px 2px}
+th{letter-spacing:0}td .bar{width:52px}td button{padding:0}
+.stats{padding:8px}.stats strong{font-size:16px}.fine,.legend,#state,.zoom p,#where,#rankings p{font-size:11px}
+.zoom svg{height:66px}.track{grid-template-columns:100px auto 70px 60px}button.track{padding:6px 0}
+.split{gap:15px}.split article{flex-basis:190px}.split p{font-size:11px}h3{font-size:13px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="top">
+<div class="kicker"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 11v4m4-8v12m5-17v22m5-16v10m4-13v16m4-10v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg> MM &nbsp; / &nbsp; Audio study</div>
+<nav class="row"><a href="#rankings">Rankings</a><a href="#tests">Test design</a><a id="old" target="_blank" rel="noopener" hidden>Original audio examples ↗</a></nav>
+</div>
+<h1>When should recording start?</h1>
+<p><b>Band rise or energy variation</b> caught 706 of 864 controlled events, compared with 398 for the current rule. It recorded at most 1.14% of a held-out quiet file. The final settings produced zero triggers on the three original quiet files.</p>
+</header>
+<section id="compare">
+<div class="row"><h2>Compare the seven recordings</h2><span class="fine">100 ms decisions &nbsp; · &nbsp; 1 s release</span></div>
+<div class="controls">
+<label class="a">A &nbsp; Selected method<select id="a"></select></label>
+<label>Threshold for A<select id="factor"></select></label>
+<label class="b">B &nbsp; Compare with<select id="b"></select></label>
+</div>
+<div id="stats" class="stats" aria-live="polite"></div>
+<p class="fine" id="limits"></p>
+<div class="legend"><span><i></i> Direct hit</span><span><i class="hold"></i> Release</span><span><i class="off"></i> Off</span><span>White space marks the end of a file.</span></div>
+<div class="track axis"><span></span><div class="ticks"><span>0</span><span>1 min</span><span>2 min</span><span>3 min</span><span>4 min</span><span>5 min</span></div><span>Recorded</span><span>Starts</span></div>
+<div id="tracks"></div>
+<div class="zoom">
+<div class="row"><h3 id="where"></h3><span class="fine interactive">Select a row, then drag to inspect a time.</span></div>
+<div id="detail"></div>
+<p class="fine">Dark lines show the score relative to each threshold. The dashed line marks the threshold. Peaks are capped at 2× for display.</p>
+<input type="range" min="0" step="1" id="seek" value="90" aria-label="Inspect time in tenths of a second">
+<div id="state" aria-live="polite"></div>
+</div>
+<p class="fine" style="margin-top:12px">The display above uses fixed thresholds fitted on all three quiet files. The rankings below refit thresholds for each held-out file. Only 050000 has a positive file label. In aa/100000 the expected event is around 9 s. Other activity in aa has no labels.</p>
+</section>
+<section id="rankings">
+<h2>Which methods caught the most events?</h2>
+<p>20 methods, six combinations and the current 3× rule. Each quiet file took a turn as the test background. Quiet shows the largest recorded percentage across the three files and ten starting offsets. Methods above 5% appear last.</p>
+<p class="fine">Hits count detections within 500 ms. Hum shows hits with steady hum added. Delay is the median among hits. Stress shows recorded time in 96 background-only tests. The 9 s column checks for a direct hit near the event at the final settings.</p>
+<p class="fine interactive">Select a method name to load it into A at its default threshold. Scroll across for all columns.</p>
+<div class="wrap"><table aria-label="Ranked detector comparison">
+<thead><tr><th>Method</th><th>Hits</th><th>Quiet</th><th>Hum</th><th>Delay</th><th>Stress</th><th>9 s</th><th>FFT</th><th>History</th></tr></thead>
+<tbody id="board"></tbody></table></div>
+<p class="fine">History estimates float32 feature storage. FFT methods also need transform buffers. These estimates exclude the common audio buffer. The trial results measure controlled insertions, so they cannot establish real-world recall.</p>
+</section>
+<section id="tests">
+<h2>Choosing a rule</h2>
+<div class="split">
+<article><h3>For changing backgrounds</h3><p>Use a rise above 100× the recent lower quartile of power in any of seven bands, or a coefficient of variation above 1 across ten short energy measurements. The second test helps recover brief impacts.</p></article>
+<article><h3>For fewer computations</h3><p>Second differences at 2.5× caught 57.3% with 36 bytes of history and no FFT. A first difference with a running mean at 2× caught 53.2% and used fewer arithmetic operations.</p></article>
+<article><h3>For maximum sensitivity</h3><p>Band rise or first differences caught six more events than the recommended pair. It recorded 78.3% of the pulsing-hum tests, compared with 1.1% for the recommended rule.</p></article>
+</div>
+<details><summary>How were the trials scored?</summary>
+<p>Six half-second excerpts from 050000, a 10 ms impact and a two-second tone were mixed into three backgrounds, at four start positions, three strengths and three hum settings. A new crossing had to occur in a block where the matched background alone did not cross. The 864 trials reuse source sounds and backgrounds. The clips have no verified event boundaries.</p>
+<p>For each held-out file, the two other quiet recordings set each component’s lowest threshold meeting a 1% recorded-time target at all ten offsets. We tightened that tuning target after the initial 5% sweep proved unreliable. These are exploratory results. The table uses held-out thresholds and the timeline uses the final fit. Neither uses an absolute sound-level gate.</p>
+<p>A hit saves its own block and keeps the next ten blocks. More hits restart the hold. A steady sound can eventually become part of the background. The nuisance tests add steady, switched or pulsing hum at 50 or 60 Hz, a gradual gain rise or a gain step. A change of microphone response, clipping or rounding can still change decisions.</p>
+</details>
+<details><summary>Does counting frequencies help? What about A-weighting?</summary>
+<p>The variance of the number of bins above 100 times the median bin power detected 28.2% and missed the event near 9 s. It recorded none of the stress clips. Tracking power separately in seven bands caught 76.6% and covered the event.</p>
+<p>The table below holds the multiplier at 3× while changing frequency weighting and the background statistic. The A-weighted estimate uses spectral power. It needs no sound-pressure calibration.</p>
+<div class="wrap"><table aria-label="Same relative threshold"><thead><tr><th>Method</th><th>Hits</th><th>Quiet time recorded</th></tr></thead><tbody id="matched"></tbody></table></div>
+</details>
+</section>
+</main>
+<script>
+const {ranking, factors, traces, sensitivity, files, tuning} = BENCHMARK_DATA
+INTERVALS_FUNCTION
+const el = id => document.getElementById(id)
+const pct = (n,p=1) => n.toFixed(p)+'%'
+const time = t => +t.toFixed(2)+' s'
+const method = k => ranking.find(r=>r.key===k)
+const options = ranking.map(r=>'<option value="'+r.key+'">'+r.label+'</option>').join('')
+el('a').innerHTML = el('b').innerHTML = options
+el('a').value='band+cv'
+el('b').value='baseline'
+el('factor').innerHTML=factors.map((v,i)=>'<option value="'+i+'">'+v+'×'+(v===1?' · default':'')+'</option>').join('')
+el('factor').value='2'
+const displayId = id => files.findIndex(file=>file.id===id)>=4 ? 'aa/'+id : id
+let active='100000', rows
+function lane(key,f,file){
+  const values = traces[key][file.id]
+  const limit = factors[f]*100
+  const hits = values.flatMap((v,i)=>v>limit ? [i] : [])
+  return {...intervals(values,limit,file.duration),hits,values,limit}
+}
+function strip(row,left=0,width=300.06,marker=null){
+  function bars(items,fill){
+    return '<path fill="'+fill+'" d="'+items.map(([a,b])=>'M'+a+' 0H'+b+'V14H'+a+'Z').join('')+'"/>'
+  }
+  const lines=row.lanes.map((lane,i)=>{
+    const recorded=lane.clips.filter(c=>c.end>left && c.start<left+width)
+    const hits=lane.hits.filter(j=>(j+1)/10>left && j/10<left+width)
+    let curve=''
+    if(marker!==null){
+      const start=Math.floor(left*10)
+      const path=lane.values.slice(start,start+121).map((v,j)=>
+        (j?'V':'M'+start/10+' ')+(14-7*Math.min(v/lane.limit,2))+'H'+(start+j+1)/10).join('')
+      curve='<path d="M'+left+' 7h12" stroke="#516875" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>'+
+        '<path d="'+path+'" stroke="#172b37" fill="none" stroke-width="1.5" vector-effect="non-scaling-stroke"/>'
+    }
+    return '<g transform="translate(0 '+i*18+')">'+bars([[0,row.duration]],'#edf1f3')+
+      bars(recorded.map(c=>[c.start,c.end]),i?'#d7c6f6':'#a7dccc')+
+      bars(hits.map(j=>[j/10,(j+1)/10]),i?'#6643ad':'#007263')+curve+'</g>'
+  })
+  const cursor=marker===null?'':'<path d="M'+marker+' 0v32" vector-effect="non-scaling-stroke" stroke="#142630" stroke-width="2"/>'
+  return '<svg aria-hidden="true" viewBox="'+left+' 0 '+width+' 32" preserveAspectRatio="none">'+lines.join('')+cursor+'</svg>'
+}
+function inspect(){
+  const row=rows.find(r=>r.id===active)
+  const seek=el('seek')
+  seek.max=Math.ceil(row.duration*10)-1
+  const t=Number(seek.value)/10
+  seek.setAttribute('aria-valuetext',time(t))
+  const left=Math.max(0,Math.min(row.duration-12,t-6))
+  el('where').textContent=displayId(active)+'  ·  '+time(t)
+  el('detail').innerHTML=strip(row,left,12,t)+'<div class="ticks">'+
+    [0,3,6,9,12].map(i=>'<span>'+time(left+i)+'</span>').join('')+'</div>'
+  el('state').innerHTML=row.lanes.map(({clips,hits},i)=>{
+    const clip=clips.find(c=>c.start<=t && t<c.end)
+    const next=clips.find(c=>c.start>t)
+    const state=clip ? hits.includes(Math.round(t*10)) ? 'Direct hit' : 'Release' : 'Off'
+    const note=clip ? 'Saved '+time(clip.start)+' – '+time(clip.end)+' · first hit at '+time(clip.start+.1)
+      : next ? 'Next hit at '+time(next.start+.1) : 'No later hit'
+    return '<div class="'+(i?'b':'a')+'">'+(i?'B':'A')+' · '+state+'<span>'+note+'</span></div>'
+  }).join('')
+}
+function render(){
+  const a=el('a').value,b=el('b').value,f=Number(el('factor').value)
+  rows=files.map(file=>({...file,lanes:[lane(a,f,file),lane(b,2,file)]}))
+  const choice=sensitivity.find(r=>r.key===a && r.factor===factors[f])
+  const base=sensitivity.find(r=>r.key===b && r.factor===1)
+  el('stats').innerHTML=[['Hits at fixed settings','detection'],['Worst original quiet file','worstQuietPct'],
+    ['050000 recorded','activityPct'],['At 9 s in aa/100000','nine']].map(([label,key])=>{
+      const value=r=>key==='nine' ? r.nine?'Yes':'No' : pct(r[key],key==='worstQuietPct'?2:1)
+      return '<div><span>'+label+'</span><strong><span class="a" >'+value(choice)+'</span> &nbsp;<span class="b" >'+value(base)+'</span></strong></div>'
+    }).join('')
+  el('limits').textContent='A uses '+choice.threshold+'. B uses '+base.threshold+'. A slash separates the limits in an OR rule. Lower values trigger more readily.'
+  el('tracks').innerHTML=rows.map(({id,lanes},i)=>{
+    const pair = fn=>'<span><span class="a">'+fn(lanes[0])+'</span><br><span class="b">'+fn(lanes[1])+'</span></span>'
+    const kind=i<3?'Quiet':i===3?'Activity':i===4?'9 s check':'Unlabeled'
+    return '<button data-id="'+id+'" class="track'+(id===active?' chosen':'')+'" aria-pressed="'+(id===active)+'"><span><strong>'+displayId(id)+'</strong><small>'+kind+'</small></span>'+
+      strip(rows[i])+pair(r=>pct(r.pct))+pair(r=>r.clips.length)+'</button>'
+  }).join('')
+  el('board').innerHTML=ranking.map(r=>{
+    const bar='<span class="bar"><i style="width:'+r.detection+'%"></i></span><span class="val">'+pct(r.detection)+'</span>'
+    return '<tr class="'+(r.key===a?'sel':r.key===b?'ref':'')+'"><td><button data-key="'+r.key+'">'+r.label+'</button></td><td>'+bar+
+      '</td><td class="'+(r.meetsBudget?'':'fail')+'">'+pct(r.worstQuietPct,2)+'</td><td>'+pct(r.withHum)+
+      '</td><td>'+r.medianMs+' ms</td><td>'+pct(r.nuisancePct)+'</td><td>'+(r.directNine?'Yes':'No')+
+      '</td><td>'+(r.fftPerSec?'Yes':'No')+'</td><td>'+r.historyBytes+' B</td></tr>'
+  }).join('')
+  inspect()
+}
+el('matched').innerHTML=tuning.map(r=>'<tr><td>'+method(r.key).label+'</td><td>'+pct(r.detection)+'</td><td>'+time(r.quietSeconds)+'</td></tr>').join('')
+el('a').onchange=()=>{el('factor').value='2';render()}
+el('b').onchange=el('factor').onchange=render
+el('seek').oninput=inspect
+el('tracks').onclick=e=>{
+  const button=e.target.closest('button')
+  if(!button)return
+  active=button.dataset.id
+  for(const node of el('tracks').children){
+    node.classList.toggle('chosen',node===button)
+    node.setAttribute('aria-pressed',String(node===button))
+  }
+  const row=rows.find(r=>r.id===active)
+  const svg=button.querySelector('svg')
+  const box=svg.getBoundingClientRect()
+  const t=svg.contains(e.target) ? (e.clientX-box.left)*300.06/box.width :
+    active==='100000' ? 9 : row.lanes[0].clips[0]?.start ?? 0
+  el('seek').max=Math.ceil(row.duration*10)-1
+  el('seek').value=Math.round(t*10)
+  inspect()
+}
+el('board').onclick=e=>{
+  if(!e.target.dataset.key)return
+  el('a').value=e.target.dataset.key
+  el('a').onchange()
+  el('a').focus({preventScroll:true})
+  el('compare').scrollIntoView()
+}
+render()
+</script>
+<!--PREVIOUS_INSPECTOR-->
+</body>
+</html>

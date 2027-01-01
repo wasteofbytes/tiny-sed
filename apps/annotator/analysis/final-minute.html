@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>MM · Frequency-band power</title>
+<style>
+:root{--ink:#152e38;--muted:#516872;--line:#d5e0e1;--teal:#007665;--paper:#f3f6f5;--night:#102636;--light:#bed6e2;--rose:#ae482a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1150px,95%);margin:24px auto 36px}
+header,.row,.fields,.controls,.legend,.right,.key{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,4vw,41px);font-weight:690;letter-spacing:-.05em;line-height:1.13;margin:8px 0}
+h2{font-size:20px;letter-spacing:-.03em}
+h3{font-size:16px;letter-spacing:-.01em}
+p,small,footer{color:var(--muted)}
+small,footer,.small{font-size:13px}
+.kicker,.caps{font-size:11px;font-weight:720;letter-spacing:.11em;text-transform:uppercase}
+.kicker{display:flex;align-items:center;gap:9px;color:var(--teal)}
+.file{font-weight:600;letter-spacing:.01em;font-size:13px;overflow-wrap:anywhere}
+.summary{display:flex;gap:20px}
+.summary div{display:grid;gap:2px}
+.summary div+div{padding-left:20px;border-left:1px solid #cddada}
+.summary strong{font-size:24px;font-weight:650;letter-spacing:-.025em}
+[hidden]{display:none!important}
+#library{display:flex;align-items:center;gap:14px;padding:12px 20px;flex-wrap:wrap}
+#library label,#download{font-size:14px;font-weight:650}
+#player{min-width:220px;flex:1;height:38px}
+#download{color:var(--teal);text-underline-offset:3px}
+#status{margin-top:12px}
+#retry{margin-left:10px}
+button,select{cursor:pointer;background:white;font:inherit;color:inherit;font-weight:570;font-size:13px;border:1px solid #c8d6d7;border-radius:8px;padding:8px 12px}
+button:hover,select:hover{border-color:var(--teal)}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #f1a045;outline-offset:3px}
+section{padding:21px 23px;border:1px solid var(--line);border-radius:16px;background:white;margin-top:16px}
+.hero{margin-top:22px;border:none;background:var(--night);color:white;--left:116px;--height:32px}
+.hero small,.hero p{color:var(--light)}
+.hero button{color:inherit;background:#ffffff09;border-color:#ffffff36}
+.hero button:hover{background:#ffffff1a}
+.toggle{border-radius:10px;padding:4px;background:#081c2b;display:flex;gap:3px}
+.toggle button{background:transparent;color:var(--light);border:none;padding:7px 12px}
+.toggle button[aria-pressed=true]{background:#e2f6f1;color:#113e41}
+.factor-row{margin-top:16px;padding-top:14px;border-top:1px solid #fff2}
+#factors button{min-width:44px;padding-inline:clamp(7px,2.4vw,14px)}
+#viewTools{margin-top:8px}
+#zoom button{padding-inline:10px}
+#selection{position:absolute;inset:0 auto 0 0;background:#b3ffea40;border-inline:2px solid #fff;pointer-events:none}
+#heatmap,#tape{image-rendering:pixelated}
+.scale{width:min(288px,100%);color:var(--light);font-size:11px}
+#gradient{height:8px;border-radius:6px}
+#scaleLabels,#ticks{position:relative;height:17px}
+#scaleLabels span,#ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+#scaleLabels span:first-child,#ticks span:first-child{transform:none}
+#scaleLabels span:last-child,#ticks span:last-child{transform:translateX(-100%)}
+#scaleLabels{margin-top:3px}
+#scaleCaption{font-size:12px;color:#daeaf1;margin-bottom:4px}
+#mapArea{display:grid;grid-template-columns:var(--left) minmax(0,1fr);margin:17px 0 11px}
+#labels{display:grid;grid-template-rows:repeat(7,var(--height)) 32px}
+#labels button,#labels span{border:none;background:none;border-radius:0;text-align:left;padding:0;display:flex;align-items:center;justify-content:space-between;padding-right:10px;font-weight:540;font-size:13px;color:#c2d9e3}
+#labels button:hover,#labels button[aria-pressed=true]{color:white}
+#labels button[aria-pressed=true]::after{content:"▸";color:#adffdf}
+#labels span{color:white;align-items:end;line-height:19px}
+#chart{position:relative;cursor:crosshair;touch-action:pan-y;height:calc(8 * var(--height));min-width:0}
+#heatmap{height:calc(7 * var(--height));display:block;width:100%}
+#tape{width:100%;height:18px;position:absolute;bottom:0;display:block}
+#cursor{position:absolute;top:-3px;bottom:-4px;width:2px;background:#fff;box-shadow:0 0 0 1px #0e23358a;pointer-events:none;transform:translateX(-1px)}
+#pointer{position:absolute;transform:translate(-50%,-50%);width:10px;height:10px;border:2px solid white;box-shadow:0 0 0 1px var(--night);border-radius:50%;pointer-events:none}
+#ticks{grid-column:2;color:#bfd6e2;font-size:12px;margin:6px 0}
+.legend{gap:15px;font-size:12px;color:var(--light)}
+.key{gap:6px;flex-wrap:nowrap}
+.key i{display:inline-block;width:14px;height:10px;border-radius:2px}
+.controls{margin:16px 0 0;border-top:1px solid #fff2;padding-top:15px}
+.controls button{min-height:36px}
+#seek{flex:1;min-width:100px;accent-color:#91f0ca;cursor:pointer;margin:0}
+#time{font-size:19px;font-weight:650;min-width:76px;text-align:center;letter-spacing:-.02em}
+#prev,#next{padding:2px 12px;font-size:21px;line-height:1}
+#peak{background:#a5eed4;border-color:#a5eed4;color:#12383b}
+#peak:hover{background:#c9f9e9}
+#state{display:inline-flex;align-items:center;border-radius:20px;padding:5px 12px;background:#eff3f5;color:#516872;font-weight:640;font-size:13px}
+#state.hit{background:#d9f6ec;color:#006653}
+#state.release{background:#e2effd;color:#215b94}
+#message{font-size:14px;margin-top:5px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:13px 0 10px}
+td,th{text-align:right;border-bottom:1px solid #e4ebec;padding:7px 10px}
+th{font-size:12px;font-weight:610;background:#f4f7f8;color:#49616d}
+td:first-child,th:first-child{text-align:left}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#f5faf9}
+tbody tr.chosen{background:#e6f5f1}
+td button{font:inherit;background:none;padding:1px 0;border:0;text-align:left;font-weight:600}
+tr.chosen td:first-child{box-shadow:inset 3px 0 var(--teal);color:var(--teal)}
+.cross{color:#006550;font-weight:720}
+td .ratio{display:inline-block;min-width:81px}
+td .mark{display:inline-block;vertical-align:middle;border-radius:2px;width:7px;height:7px;background:var(--teal);margin-right:5px}
+#inspector .legend{color:var(--muted);font-size:13px}
+#inspector .key i{width:21px;height:0;border-top:3px solid var(--teal);border-radius:0}
+#inspector .key .ref{border-color:#516db3}
+#inspector .key .lim{border-top:2px dashed #bc572f}
+#plot{display:block;width:100%;height:224px;margin:8px 0;cursor:crosshair;touch-action:pan-y}
+#math{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;font-size:14px}
+#math b{color:var(--teal)}
+.details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-size:14px;font-weight:610}
+#prior{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0}
+#prior span{background:#edf1f3;padding:6px 9px;border-radius:4px;font-size:13px}
+#prior .ref{background:#445f9f;color:white;font-weight:680}
+footer{padding:16px 3px 0}
+@media(max-width:850px){
+ .summary{gap:15px}.summary strong{font-size:21px}.summary div+div{padding-left:15px}
+ .hero{--left:98px}
+ .legend{gap:9px}td,th{padding:7px 6px}
+ .controls{gap:7px}.controls button{padding:7px 9px}
+}
+@media(max-width:680px){
+ main{margin-top:13px;width:96%}header{padding:0 5px}
+ section,.hero{padding:14px;margin-top:13px;border-radius:12px}
+ h2{font-size:18px}.hero{--left:85px;--height:30px}
+ .file{font-size:12px}.summary small,small,footer{font-size:12px}.summary{width:100%;justify-content:space-between;gap:8px}
+ .summary div+div{padding-left:12px}
+ #labels button,#labels span{font-size:11px;padding-right:6px}
+ #ticks{font-size:10px}
+ #library{gap:9px}#library label{width:100%}#recording{min-width:0;max-width:100%;flex:1}
+ #player{order:1;flex-basis:100%}#download{font-size:12px}
+ #zoom button{padding-inline:8px}
+ .scale{width:100%}.controls{gap:6px;justify-content:center}
+ #seek{order:-1;flex:0 0 100%;margin-bottom:4px}
+ #time{min-width:54px;font-size:16px}
+ .controls button{font-size:12px;padding:7px}
+ #prev,#next{padding:2px 9px}
+ table{font-size:12px}
+ td,th{padding:7px 4px}th{font-size:11px}
+ td .ratio{min-width:0}td .mark{margin-right:3px;width:5px;height:5px}
+ td:first-child{min-width:69px}.limit-col{display:none}
+ #message,#math{font-size:13px}#inspector .legend{gap:9px;font-size:12px}
+ .right,.row{gap:8px}.hero>.row:first-child{align-items:flex-start}
+ .hero>.row:first-child .right{width:100%;justify-content:space-between}
+}
+@media(max-width:390px){.hero{--left:72px}#labels button[aria-pressed=true]::after{display:none}#labels button{font-size:10px}.controls #peak{flex-basis:100%}td,th{font-size:11px;padding-inline:3px}}
+</style></head>
+<body><main>
+<header>
+<div>
+<div class="kicker"><svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true"><path d="M2 9v4m4-8v12m5-15v18m5-13v8m4-11v14m4-9v4" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg><span id="path"></span></div>
+<h1>Frequency-band power</h1>
+<p class="file" id="source"></p>
+</div>
+<div class="summary" aria-live="polite" aria-atomic="true">
+<div><strong id="hitTotal"></strong><small>100 ms hits</small></div>
+<div><strong id="clipTotal"></strong><small>Saved clips</small></div>
+<div><strong id="savedTotal"></strong><small id="savedFraction"></small></div>
+</div>
+</header>
+<section id="library" hidden aria-label="Full recordings">
+<label for="recording">Recording</label><select id="recording"></select>
+<audio id="player" aria-label="Full recording" controls preload="metadata"></audio>
+<a id="download" download>Download WAV</a>
+</section>
+<div id="status" role="status" hidden><span id="notice"></span><button id="retry" hidden>Retry</button></div>
+<div id="display" hidden>
+<section class="hero" aria-label="Frequency band heatmap">
+<div class="row">
+<div>
+<h2 id="viewTitle">Final 60 seconds</h2>
+<small id="extent"></small>
+</div>
+<div class="right">
+<div class="toggle" role="group" aria-label="Heatmap colors"><button id="power" aria-pressed="true">Power</button><button id="rise" aria-pressed="false">Rise vs. background</button></div>
+</div>
+<div class="scale"><div id="scaleCaption"></div><div id="gradient"></div><div id="scaleLabels"></div></div>
+</div>
+<div class="row factor-row">
+<div class="right"><strong id="factorLabel">Trigger factor</strong>
+<div class="toggle" role="group" aria-labelledby="factorLabel" id="factors"></div></div>
+<small>Any band above <b class="factor"></b> its background triggers recording. Each hit restarts the 1 s release.</small>
+</div>
+<div class="row" id="viewTools" hidden>
+<div class="right"><strong id="zoomLabel">Zoom</strong>
+<div id="zoom" class="toggle" role="group" aria-labelledby="zoomLabel">
+<button value="0">Full</button><button value="600">60 s</button><button value="150">15 s</button><button value="50">5 s</button><button value="-1">Last 60 s</button>
+</div></div>
+<small id="selectionTime">Click to seek or drag across the bands to zoom. Totals reflect the visible section.</small>
+</div>
+<div id="mapArea">
+<div id="labels"></div>
+<div id="chart">
+<canvas id="heatmap" width="600" height="7" role="img" aria-label="Seven frequency bands in 100 ms blocks"></canvas>
+<canvas id="tape" width="600" height="1" role="img" aria-label="Recorder activity"></canvas>
+<div id="cursor"></div><div id="pointer"></div><div id="selection" hidden></div>
+</div>
+<div id="ticks"></div>
+</div>
+<div class="row">
+<small id="hint">Click or drag on a band to inspect its power. Times start at the beginning of this minute.</small>
+<div class="legend"><span class="key"><i style="background:#ffcf77"></i>Hit</span><span class="key"><i style="background:#438e91"></i>Release</span><span class="key"><i style="background:#283f54"></i>Off</span></div>
+</div>
+<div class="controls">
+<button id="prev" aria-label="Previous 100 milliseconds">‹</button><output id="time"></output><button id="next" aria-label="Next 100 milliseconds">›</button>
+<input type="range" min="0" max="599" step="1" id="seek" aria-label="Selected 100 ms block">
+<button id="jump">Next hit →</button><button id="peak">Largest rise</button>
+</div>
+</section>
+<section>
+<div class="row"><h2 id="heading"></h2><div class="right"><span class="small" id="fileTime"></span><span id="state"></span></div></div>
+<p id="message" aria-live="polite"></p>
+<table>
+<thead><tr><th>Frequency band</th><th>Current</th><th>Background</th><th class="limit-col"><span class="factor"></span> threshold</th><th>Rise</th></tr></thead>
+<tbody id="readings"></tbody></table>
+<small>Power is shown in relative units. Select a band to see its power over time.</small>
+</section>
+<section id="inspector">
+<div class="row">
+<div><h2 id="bandName"></h2><small>Six-second detail · logarithmic power scale</small></div>
+<div class="legend"><span class="key"><i></i>Power</span><span class="key"><i class="ref"></i>Background</span><span class="key"><i class="lim"></i><span><span class="factor"></span> threshold</span></span></div>
+</div>
+<svg id="plot" role="img" aria-label="Current power, background power and threshold over six seconds"></svg>
+<div id="math"></div>
+<details class="details"><summary>How the background is calculated</summary>
+<p class="small" style="margin-top:9px">The background is the third-lowest of the previous nine readings in this band. At the start we use the lower quartile of the available readings after two blocks. The selected block is excluded.</p>
+<div id="prior"></div>
+<small id="note"></small>
+</details>
+</section>
+<footer>24 kHz mono · 1,024-sample Hann windows · 512-sample hop · 100 ms decisions · 1 s release. The detector uses frequency-band power alone. No sound-level calibration or energy-variation test is applied.</footer>
+</div>
+</main>
+<script>
+const {files,original,factors,all,threshold:defaultFactor}=BAND_DATA
+const el=id=>document.getElementById(id)
+const audio=el('player'),picker=el('recording')
+const names=['125–250 Hz','250–500 Hz','500–1,000 Hz','1–2 kHz','2–4 kHz','4–8 kHz','8–12 kHz']
+const formats=[4,5].map(n=>new Intl.NumberFormat('en-US',{maximumSignificantDigits:n}))
+const fmt=(v,n=4)=>formats[n-4].format(v)
+const filetime=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')
+const seconds=t=>(t/10).toFixed(1)+' s'
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi))
+const at=t=>data.offset+t/10
+const stamp=t=>all?filetime(at(t)):seconds(t)
+const strongest=t=>rows[t].r.indexOf(maxRatio[t])
+const selectionHint=el('selectionTime').textContent
+let data,rows,maxRatio,run,plotStart
+let i=0,band=0,left=0,right=0,mode='power',threshold=defaultFactor
+function openFile(index,initial=false){
+ audio.pause()
+ const file=files[index]
+ picker.value=index
+ el('display').hidden=true
+ el('retry').hidden=true
+ el('status').hidden=false
+ el('notice').textContent='Loading band power…'
+ el('source').textContent=file.file.split('/').pop()
+ el('path').textContent='MM / '+file.file.split('.')[0].replaceAll('/',' / ')
+ document.title=file.file.split('.')[0]+' · Frequency-band power'
+ for(const id of ['hitTotal','clipTotal','savedTotal','savedFraction'])el(id).textContent='—'
+ if(all){
+  el('download').href='audio/'+file.file
+  audio.src=el('download').href
+ }
+ function ready(){
+  if(+picker.value!==index)return
+  data=file
+  rows=data.rows
+  maxRatio=rows.map(row=>Math.max(...row.r))
+  el('status').hidden=!(all&&audio.error)
+  el('display').hidden=false
+  el('seek').max=rows.length-1
+  plotStart=undefined
+  run=data.runs[threshold]
+  const lastMinute=initial&&file.file===original
+  const start=lastMinute?rows.length-600:0
+  i=lastMinute?peakIn(start,rows.length):0
+  band=strongest(i)
+  setView(start,rows.length)
+  show(i,band,true)
+  if(all&&lastMinute)audio.currentTime=at(i)
+ }
+ if(file.rows)return ready()
+ const script=document.createElement('script')
+ script.src=index+'.js'
+ script.onload=ready
+ script.onerror=()=>{
+  if(+picker.value!==index)return
+  el('notice').textContent='Could not load this recording’s measurements.'
+  el('retry').hidden=false
+ }
+ document.head.append(script)
+}
+function peakIn(start,end){
+ const values=maxRatio.slice(start,end)
+ return start+values.indexOf(Math.max(...values))
+}
+for(const factor of factors){
+ const button=document.createElement('button')
+ button.value=factor
+ button.textContent=factor+'×'
+ button.onclick=()=>{
+  threshold=factor
+  run=data.runs[factor]
+  renderView()
+  show(i,band)
+ }
+ el('factors').append(button)
+}
+function setView(start,end){
+ left=start
+ right=end
+ const full=left===0&&right===rows.length
+ const last=right===rows.length&&right-left===600
+ el('viewTitle').textContent=last?'Final 60 seconds':full?'Full recording':'Zoomed section'
+ el('extent').textContent=filetime(at(left))+' – '+filetime(at(right))+' in the recording'
+ for(const button of el('zoom').children){
+  const n=+button.value
+  button.disabled=(n===-1?600:n)>=rows.length
+  button.setAttribute('aria-pressed',String(n===0?full:n===-1?last:!last&&!full&&n===right-left))
+ }
+ renderView()
+}
+function renderView(){
+ const visible=run.states.slice(left,right)
+ const saved=visible.filter(s=>s!=='off').length
+ for(const button of el('factors').children)button.setAttribute('aria-pressed',String(+button.value===threshold))
+ for(const label of document.querySelectorAll('.factor'))label.textContent=threshold+'×'
+ el('hitTotal').textContent=visible.filter(s=>s==='hit').length
+ el('clipTotal').textContent=run.ranges.filter(([s,e])=>s<right&&e>left).length
+ el('savedTotal').textContent=seconds(saved)
+ el('savedFraction').textContent=(saved*100/visible.length).toFixed(1)+(all?'% in view':'% of the minute')
+ heat()
+}
+function ticks(){
+ const count=clamp(Math.floor(el('chart').clientWidth/(all?92:72)),2,12)
+ const ticks=Math.min(count,right-left)
+ el('ticks').innerHTML=Array.from({length:ticks+1},(_,n)=>{
+  const t=left+Math.round(n*(right-left)/ticks)
+  return '<span style="left:'+(t-left)*100/(right-left)+'%">'+stamp(t)+'</span>'
+ }).join('')
+}
+el('labels').innerHTML=names.map((name,k)=>'<button data-k="'+k+'">'+name+'</button>').join('')+'<span>Recorder</span>'
+el('readings').innerHTML=names.map((name,k)=>'<tr data-k="'+k+'"><td><button>'+name+'</button></td><td></td><td></td><td class="limit-col"></td><td></td></tr>').join('')
+const palette=['#10273e','#1c4469','#176b8a','#159691','#5ec7a3','#e5db7d','#ffb269','#fff2c5']
+function color(u){
+ const t=Math.max(0,Math.min(1,u))*(palette.length-1)
+ const j=Math.min(palette.length-2,Math.floor(t))
+ const channel=(p,c)=>parseInt(p.substr(1+c*2,2),16)
+ return 'rgb('+[0,1,2].map(c=>Math.round(channel(palette[j],c)*(1-t+j)+channel(palette[j+1],c)*(t-j))).join(',')+')'
+}
+function heat(){
+ const absolute=mode==='power'
+ el('power').setAttribute('aria-pressed',String(absolute))
+ el('rise').setAttribute('aria-pressed',String(!absolute))
+ el('gradient').style.background='linear-gradient(to right,'+palette.join(',')+')'
+ el('scaleCaption').textContent=absolute?'Band power · relative units, log scale':'Power ÷ background · log scale'
+ const steps=absolute?['1','10','100','1k','10k','100k','1M+']:['0.01×','0.1×','1×','10×','100×','1k×','10k×']
+ el('scaleLabels').innerHTML=steps.map((s,n)=>'<span style="left:'+n*100/6+'%">'+s+'</span>').join('')
+ const map=el('heatmap'),tape=el('tape')
+ ticks()
+ map.width=right-left
+ map.height=7*50
+ tape.width=Math.min(map.width,Math.max(1,el('chart').clientWidth))
+ const ctx=map.getContext('2d'),rec=tape.getContext('2d')
+ rows.slice(left,right).forEach((row,j)=>{
+  const values=absolute?row.current:row.r
+  values.forEach((v,k)=>{
+   const normalized=(Math.log10(v)+(absolute?0:2))/6
+   ctx.fillStyle=color(normalized)
+   ctx.fillRect(j,k*50,1,48)
+  })
+ })
+ // Keep short hits visible even when several blocks share a pixel.
+ for(let x=0;x<tape.width;x++){
+  const bin=run.states.slice(left+Math.floor(x*map.width/tape.width),left+Math.floor((x+1)*map.width/tape.width))
+  rec.fillStyle=bin.includes('hit')?'#ffcf77':bin.includes('release')?'#438e91':'#283f54'
+  rec.fillRect(x,0,1,1)
+ }
+}
+function plot(){
+ const svg=el('plot'),w=svg.clientWidth
+ const l=48,r=w-12,top=10,bottom=189,dx=(r-l)/60
+ const start=plotStart
+ const windowRows=rows.slice(start,start+60)
+ const levels=windowRows.map(row=>row.background?[row.current[band],row.background[band],row.background[band]*threshold]:[row.current[band]])
+ const lo=Math.floor(Math.log10(Math.min(...levels.flat())))
+ const hi=Math.ceil(Math.log10(Math.max(...levels.flat())))
+ const y=v=>bottom-(Math.log10(v)-lo)/(hi-lo)*(bottom-top)
+ const label=(x,y,s,anchor)=>'<text x="'+x+'" y="'+y+'" font-size="11.5" fill="#516872" text-anchor="'+anchor+'">'+s+'</text>'
+ let out=''
+ for(let exponent=lo;exponent<=hi;exponent++){
+  const value=10**exponent,py=y(value)
+  const tick=value>=1e6?value/1e6+'M':value>=1e3?value/1e3+'k':value
+  out+='<path d="M'+l+' '+py+'H'+r+'" stroke="#dbe4e6"/>'+label(l-8,py+4,tick,'end')
+ }
+ for(let n=0;n<=60;n+=w<340?30:w<560?20:10){
+  const px=l+n*dx
+  out+=label(px,bottom+22,stamp(start+n),n===60?'end':(n===0?'start':'middle'))
+ }
+ out+='<rect x="'+(l+(i-start)*dx)+'" y="'+top+'" width="'+dx+'" height="'+(bottom-top)+'" fill="#102636" opacity=".09"/>'
+ const colors=['#007665','#516db3','#bc572f']
+ for(const k of [1,2,0]){
+  let path=''
+  levels.forEach((v,n)=>{
+   if(v[k]===undefined)return
+   path+=(path?'V':'M'+(l+n*dx)+' ')+y(v[k])+'H'+(l+(n+1)*dx)
+  })
+  out+='<path d="'+path+'" stroke="'+colors[k]+'" fill="none" stroke-width="'+(k===0?2.3:1.75)+'" '+(k===2?'stroke-dasharray="5 3"':'')+'/>'
+ }
+ windowRows.forEach((row,n)=>{
+  if(row.r[band]>threshold)out+='<circle cx="'+(l+(n+.5)*dx)+'" cy="'+y(row.current[band])+'" fill="#007665" r="3.5"/>'
+ })
+ out+='<circle cx="'+(l+(i-start+.5)*dx)+'" cy="'+y(rows[i].current[band])+'" fill="#007665" stroke="#fff" stroke-width="2" r="5"/>'
+ svg.innerHTML=out
+}
+function show(index,k,center=false){
+ i=clamp(index,0,rows.length-1)
+ band=k
+ if(i<left||i>=right){
+  const length=right-left
+  const start=clamp(i-Math.floor(length/2),0,rows.length-length)
+  setView(start,start+length)
+ }
+ if(center||plotStart===undefined||i<plotStart||i>=plotStart+60)plotStart=clamp(i-30,0,rows.length-60)
+ const row=rows[i],state=run.states[i]
+ const pos=(i-left+.5)*100/(right-left)+'%'
+ el('cursor').style.left=pos
+ el('pointer').style.left=pos
+ el('pointer').style.top=(band+.5)*12.5+'%'
+ el('time').textContent=stamp(i)
+ el('seek').value=i
+ el('seek').setAttribute('aria-valuetext',stamp(i))
+ el('prev').disabled=i===0
+ el('next').disabled=i===rows.length-1
+ el('jump').disabled=run.states.indexOf('hit',i+1)<0
+ el('heading').textContent=seconds(i-left)+' – '+seconds(i-left+1)+(all?' in view':'')
+ el('fileTime').textContent=filetime(at(i))+' – '+filetime(at(i+1))+' in file'
+ el('state').className=state
+ el('state').textContent=({hit:'Trigger hit',release:'Release',off:'Recorder off'})[state]
+ const winner=strongest(i)
+ const clip=run.ranges.find(([s,e])=>i>=s&&i<e)
+ el('message').textContent=!row.background?'Measuring the background. Detection starts after two 100 ms blocks.':
+   (state==='hit'?'Strongest rise at '+names[winner]+' ('+fmt(row.r[winner],5)+'×).':
+   'No band exceeded '+threshold+'×. Strongest rise was '+fmt(row.r[winner])+'× at '+names[winner]+'.')+
+   (clip?' Saved interval '+stamp(clip[0])+' – '+stamp(clip[1])+'.':'')
+ for(const [j,tr] of Array.from(el('readings').rows).entries()){
+  const yes=row.r[j]>threshold
+  tr.classList.toggle('chosen',j===band)
+  tr.querySelector('button').setAttribute('aria-pressed',String(j===band))
+  el('labels').children[j].setAttribute('aria-pressed',String(j===band))
+  tr.cells[1].textContent=fmt(row.current[j],5)
+  tr.cells[2].textContent=row.background?fmt(row.background[j],5):'—'
+  tr.cells[3].textContent=row.background?fmt(row.background[j]*threshold,5):'—'
+  tr.cells[4].innerHTML=row.background?'<span class="ratio'+(yes?' cross':'')+'">'+(yes?'<i class="mark"></i>':'')+fmt(row.r[j])+'×</span>':'—'
+ }
+ el('bandName').textContent=names[band]+' · power over time'
+ el('math').innerHTML=!row.background?'Waiting for two prior readings.':'<b>'+fmt(row.current[band],5)+' ÷ '+fmt(row.background[band],5)+' ≈ '+fmt(row.r[band],5)+'×</b><span>'+
+  (row.r[band]>threshold?'Above':'At or below')+' the '+fmt(row.background[band]*threshold,5)+' power threshold for this band.</span>'
+ const sorted=[...data.prior,...rows.slice(Math.max(0,i-9),i).map(row=>row.current)].slice(-9).map(r=>r[band]).sort((a,b)=>a-b)
+ const rank=Math.floor(sorted.length/4)
+ el('prior').innerHTML=sorted.map((v,n)=>'<span class="'+(row.background&&n===rank?'ref':'')+'">'+fmt(v,5)+'</span>').join('')
+ el('note').textContent=row.background?'The threshold is '+threshold+' × '+fmt(sorted[rank],5)+' ≈ '+fmt(sorted[rank]*threshold,5)+'. Prior readings can come from before the visible section.':''
+ plot()
+}
+for(const key of ['power','rise'])el(key).onclick=()=>{mode=key;heat()}
+for(const key of ['labels','readings'])el(key).onclick=e=>{
+ const element=e.target.closest('[data-k]')
+ if(element)show(i,+element.dataset.k)
+}
+function drag(node,choose){
+ node.onpointerdown=e=>{
+  if(e.button!==0)return
+  node.setPointerCapture(e.pointerId)
+  choose(e,node.getBoundingClientRect())
+ }
+ node.onpointermove=e=>{if(node.hasPointerCapture(e.pointerId))choose(e,node.getBoundingClientRect())}
+}
+function seek(index,k,center=false){
+ show(index,k,center)
+ if(all)audio.currentTime=i===0?0:at(i)
+}
+const chart=el('chart')
+const blockAt=(x,box)=>clamp(left+Math.floor((x-box.left)/box.width*(right-left)),left,right-1)
+const bandAt=(y,box,t)=>{
+ const k=clamp(Math.floor((y-box.top)/box.height*8),0,7)
+ return k<7?k:strongest(t)
+}
+if(all){
+ let origin
+ const selection=el('selection')
+ chart.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  const box=chart.getBoundingClientRect(),t=blockAt(e.clientX,box)
+  origin={x:e.clientX,t,k:bandAt(e.clientY,box,t)}
+  chart.setPointerCapture(e.pointerId)
+ }
+ chart.onpointermove=e=>{
+  if(!origin||!chart.hasPointerCapture(e.pointerId))return
+  const t=blockAt(e.clientX,chart.getBoundingClientRect())
+  const start=Math.min(t,origin.t),end=Math.max(t,origin.t)+1
+  const zoom=Math.abs(e.clientX-origin.x)>=6&&end-start>=2
+  if(zoom)audio.pause()
+  selection.hidden=!zoom
+  selection.style.left=(start-left)*100/(right-left)+'%'
+  selection.style.width=(end-start)*100/(right-left)+'%'
+  el('selectionTime').textContent=zoom?stamp(start)+' – '+stamp(end)+' · '+seconds(end-start):selectionHint
+ }
+ chart.onpointerup=e=>{
+  if(!origin||!chart.hasPointerCapture(e.pointerId))return
+  chart.onpointermove(e)
+  const t=blockAt(e.clientX,chart.getBoundingClientRect())
+  if(!selection.hidden){
+   setView(Math.min(t,origin.t),Math.max(t,origin.t)+1)
+   seek(left,origin.k,true)
+  }else seek(origin.t,origin.k,true)
+ }
+ chart.onlostpointercapture=()=>{
+  origin=null
+  selection.hidden=true
+  el('selectionTime').textContent=selectionHint
+ }
+ for(const button of el('zoom').children)button.onclick=()=>{
+  const n=+button.value
+  const length=n===-1?600:n||rows.length
+  const start=n===-1?rows.length-600:clamp(i-Math.floor(length/2),0,rows.length-length)
+  setView(start,start+length)
+  if(i<left||i>=right)seek(left,band,true)
+  else show(i,band)
+ }
+}else drag(chart,(e,box)=>{
+ const j=blockAt(e.clientX,box)
+ show(j,bandAt(e.clientY,box,j),true)
+})
+drag(el('plot'),(e,box)=>seek(plotStart+clamp(Math.floor((e.clientX-box.left-48)/(box.width-60)*60),0,59),band))
+el('seek').oninput=e=>seek(+e.target.value,band,true)
+el('prev').onclick=()=>seek(i-1,band)
+el('next').onclick=()=>seek(i+1,band)
+el('jump').onclick=()=>{
+ const j=run.states.indexOf('hit',i+1)
+ if(j>=0)seek(j,strongest(j),true)
+}
+el('peak').onclick=()=>{
+ const peak=peakIn(left,right)
+ seek(peak,strongest(peak),true)
+}
+if(all){
+ el('library').hidden=false
+ el('viewTools').hidden=false
+ el('hint').textContent='The player and slider cover the full file. The chart follows playback.'
+ picker.onchange=()=>openFile(+picker.value)
+ el('retry').onclick=picker.onchange
+ audio.onerror=()=>{
+  el('status').hidden=false
+  el('notice').textContent='Audio could not load. Check the WAV link or retry.'
+  el('retry').hidden=false
+ }
+ function follow(){
+  if(el('display').hidden||audio.readyState===0)return
+  // Browsers can report a seek a few microseconds short of the requested sample.
+  const sample=Math.round((audio.currentTime-data.offset)*24000)
+  const j=clamp(Math.floor(sample/2400),0,rows.length-1)
+  if(j!==i)show(j,band,true)
+ }
+ function playing(){
+  if(audio.paused)return
+  follow()
+  requestAnimationFrame(playing)
+ }
+ audio.onplay=()=>{
+  el('message').setAttribute('aria-live','off')
+  playing()
+ }
+ audio.onpause=()=>el('message').setAttribute('aria-live','polite')
+ audio.onseeked=audio.ontimeupdate=follow
+}
+files.forEach(({file,duration},index)=>picker.add(new Option('mm/'+file.split('.')[0]+' · '+filetime(duration),index)))
+openFile(Math.max(0,files.findIndex(d=>d.file===original)),true)
+new ResizeObserver(()=>{
+ if(!el('display').hidden){heat();plot()}
+}).observe(chart)
+</script>
+</body></html>

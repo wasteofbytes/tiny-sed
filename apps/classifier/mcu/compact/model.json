@@ -1,0 +1,33 @@
+{
+  "model": "compact_qat",
+  "classes": [
+    "Alarm",
+    "Bark",
+    "Cough",
+    "Explosion",
+    "Gunshot",
+    "Laughter",
+    "Screaming",
+    "Vehicle horn",
+    "Whispering",
+    "Whistling"
+  ],
+  "mode": "both",
+  "front": [
+    16000,
+    512,
+    400,
+    64
+  ],
+  "mean": [
+    -1.4567925930023193,
+    0.2834863066673279
+  ],
+  "std": [
+    2.7143657207489014,
+    0.2624387741088867
+  ],
+  "minimum": 0.2,
+  "relative": 0.8,
+  "live": 0.6
+}

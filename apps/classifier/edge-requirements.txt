@@ -1,0 +1,4 @@
+-r requirements.txt
+ai-edge-litert==2.1.5
+flatbuffers==26.12.11
+scipy==1.17.1

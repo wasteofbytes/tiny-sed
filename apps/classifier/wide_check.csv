@@ -1,0 +1,101 @@
+split,path,primary,labels,overlap
+test,audio/eval/57/1WGmeX6CLas_0.wav,Explosion,Explosion,0
+test,audio/eval/53/HVZlF3SsF7A_30000.wav,Screaming,Screaming,0
+test,audio/eval/10/pkFxWAshbWE_22000.wav,Gunshot,Gunshot,0
+test,audio/eval/67/51nfpGY_AJk_80000.wav,Whistling,Whistling,0
+test,audio/eval/46/ikbhFSG2pEs_40000.wav,Whispering,Laughter|Whispering,0
+test,audio/eval/26/oHGNVbNyndk_110000.wav,Alarm,Alarm,0
+test,audio/eval/22/QTx6C9nhAUM_270000.wav,Vehicle horn,Laughter|Vehicle horn,0
+test,audio/eval/00/2XictKgGPnM_0.wav,Cough,Cough,0
+test,audio/eval/93/CUrTIy_2gZk_0.wav,Bark,Bark,0
+test,audio/eval/52/BhvCHECgwY0_120000.wav,Laughter,Laughter,0
+test,audio/eval/41/pdkig2FTT0I_130000.wav,Explosion,Explosion,0
+test,audio/eval/50/dfsvT5xImNg_80000.wav,Screaming,Screaming,0
+test,audio/eval/07/9-ZAbop48N4_310000.wav,Gunshot,Gunshot,0
+test,audio/eval/17/5ol5kAhO2BI_0.wav,Whistling,Whistling,0
+test,audio/eval/80/Fz99QvWup20_30000.wav,Whispering,Whispering,0
+test,audio/eval/69/1SLrRllxMkU_60000.wav,Alarm,Alarm,0
+test,audio/eval/64/8flfhllb25w_100000.wav,Vehicle horn,Vehicle horn,0
+test,audio/eval/92/THhP1idrWXA_30000.wav,Cough,Cough|Laughter,1
+test,audio/eval/46/ek-kGPSoRWw_250000.wav,Bark,Bark,0
+test,audio/eval/52/om9_3hyQyg0_510000.wav,Laughter,Laughter,0
+test,audio/eval/50/eEdaLHC0yA4_30000.wav,Explosion,Explosion,0
+test,audio/eval/64/L8MtMBVqOD0_550000.wav,Screaming,Screaming,0
+test,audio/eval/58/6slrju_ar9U_280000.wav,Gunshot,Gunshot,0
+test,audio/eval/92/hIqYFdJ9v0o_30000.wav,Whistling,Whistling,0
+test,audio/eval/99/iZ8LuWYwM2A_30000.wav,Whispering,Whispering,0
+test,audio/eval/31/Q_yoAT1Z3Yw_22000.wav,Alarm,Alarm,0
+test,audio/eval/28/EQh-EIlfCe8_30000.wav,Vehicle horn,Vehicle horn,0
+test,audio/eval/21/NmwtV1bOPkI_30000.wav,Cough,Cough,0
+test,audio/eval/93/3AzacBprTzU_60000.wav,Bark,Bark,0
+test,audio/eval/53/WChnH2EJr_8_20000.wav,Laughter,Laughter,0
+test,audio/eval/92/QrUXDAhP3Fg_30000.wav,Explosion,Explosion|Gunshot,1
+test,audio/eval/08/DG3jA6Fswak_29000.wav,Screaming,Screaming,0
+test,audio/eval/70/IArDDikQbAg_30000.wav,Gunshot,Gunshot,0
+test,audio/eval/60/769OqI16Hhg_320000.wav,Whistling,Whistling,0
+test,audio/eval/30/zPFvgx4EGTQ_40000.wav,Whispering,Whispering,0
+test,audio/eval/74/JKv08vkBmpc_8000.wav,Alarm,Alarm,0
+test,audio/eval/86/hHbJRPjqgXQ_90000.wav,Vehicle horn,Vehicle horn,0
+test,audio/eval/56/qWIzaRz4nxM_90000.wav,Cough,Cough,0
+test,audio/eval/78/vyYpxGJr7zI_30000.wav,Bark,Bark,0
+test,audio/eval/17/rUVnwlfYJKo_330000.wav,Laughter,Laughter,0
+test,audio/eval/44/KaNFEbvJ_kU_30000.wav,Explosion,Explosion,0
+test,audio/eval/78/FOseBorBQ_I_460000.wav,Screaming,Laughter|Screaming,1
+test,audio/eval/73/zZi-X9M0G5w_30000.wav,Gunshot,Gunshot,0
+test,audio/eval/84/jLgsZW_7TpY_20000.wav,Whistling,Whistling,0
+test,audio/eval/99/zDBZGfheaqE_220000.wav,Whispering,Whispering,0
+test,audio/eval/18/ByNI_BUprIU_40000.wav,Alarm,Alarm,0
+test,audio/eval/58/uxnPrj1Z_RU_70000.wav,Vehicle horn,Vehicle horn,0
+test,audio/eval/33/cY27F0cqnSU_230000.wav,Cough,Cough,0
+test,audio/eval/62/ZyiDGq0qh2s_30000.wav,Bark,Bark|Cough,0
+test,audio/eval/97/Erjhkv9AzKY_6000.wav,Laughter,Laughter,0
+test,audio/eval/43/1jTQsVs5iWM_230000.wav,Explosion,Explosion,0
+test,audio/eval/43/JWAQjlS2OEY_10000.wav,Screaming,Laughter|Screaming,1
+test,audio/eval/23/Q-607RipeNE_410000.wav,Gunshot,Gunshot,0
+test,audio/eval/76/eIkUuCRE_0U_30000.wav,Whistling,Whistling,0
+test,audio/eval/05/wSp6fhxjWCA_30000.wav,Whispering,Whispering,0
+test,audio/eval/14/W7gn2todzbg_30000.wav,Alarm,Alarm,0
+test,audio/eval/09/8AY0aXAQjwY_250000.wav,Vehicle horn,Vehicle horn,0
+test,audio/eval/71/JKUSKYdYo9w_0.wav,Cough,Cough,0
+test,audio/eval/28/N_bWjtccFg0_20000.wav,Bark,Bark,0
+test,audio/eval/44/0dgl6Rvt3X0_30000.wav,Laughter,Laughter,0
+test,audio/eval/08/AJx0innvZaM_30000.wav,Explosion,Explosion,0
+test,audio/eval/87/6ySJtrDjp8w_30000.wav,Screaming,Screaming,0
+test,audio/eval/90/0s6gEV9d52I_180000.wav,Gunshot,Gunshot,0
+test,audio/eval/84/gGhgsrlwkaw_69000.wav,Whistling,Laughter|Whistling,0
+test,audio/eval/91/hrfru6t69IM_380000.wav,Whispering,Whispering,0
+test,audio/eval/18/R8XUrRCFkzs_40000.wav,Alarm,Alarm,0
+test,audio/eval/76/z4w_pCzfWz8_370000.wav,Vehicle horn,Vehicle horn,0
+test,audio/eval/05/BokrfYASP28_30000.wav,Cough,Cough|Laughter,1
+test,audio/eval/11/8TWtLCjUI5I_0.wav,Bark,Bark,0
+test,audio/eval/09/r6HmaswQ7ug_30000.wav,Laughter,Laughter,0
+test,audio/eval/54/zZnDRrwcbTE_21000.wav,Explosion,Explosion,0
+test,audio/eval/08/p85b0fQ7r48_6000.wav,Screaming,Laughter|Screaming,0
+test,audio/eval/73/rnSSF1DaXww_420000.wav,Gunshot,Gunshot,0
+test,audio/eval/17/BZI6axaztN0_570000.wav,Whistling,Whistling,0
+test,audio/eval/30/Tv-vjKkhI1U_380000.wav,Whispering,Whispering,0
+test,audio/eval/73/TtTFPJZwiCo_240000.wav,Alarm,Alarm,0
+test,audio/eval/22/9XFgzi6H3Eo_70000.wav,Vehicle horn,Laughter|Vehicle horn,0
+test,audio/eval/37/jc2rBzjUzYk_30000.wav,Cough,Cough|Laughter,0
+test,audio/eval/23/1D4LxbOVn1I_30000.wav,Bark,Bark,0
+test,audio/eval/71/v4_MRsYcyFM_12000.wav,Laughter,Laughter,0
+test,audio/eval/86/y8qQsXpcZXA_0.wav,Explosion,Explosion,0
+test,audio/eval/21/Ntwizki4GIs_70000.wav,Screaming,Screaming,0
+test,audio/eval/11/PaRszXlUH4A_30000.wav,Gunshot,Gunshot,0
+test,audio/eval/93/hgiPphyUS7I_30000.wav,Whistling,Whistling,0
+test,audio/eval/80/eIO6xtjIt20_10000.wav,Whispering,Whispering,0
+test,audio/eval/49/O99ncoIkg2U_0.wav,Alarm,Alarm,0
+test,audio/eval/61/bR8fbwavKtc_60000.wav,Vehicle horn,Laughter|Vehicle horn,0
+test,audio/eval/27/dMbToUN1xDU_30000.wav,Cough,Cough,0
+test,audio/eval/18/7P7sCHtDLU8_30000.wav,Bark,Bark,0
+test,audio/eval/28/RPMicSPIAlg_30000.wav,Laughter,Laughter,0
+test,audio/eval/25/uBN5AwkfRnc_140000.wav,Explosion,Explosion,0
+test,audio/eval/66/JPdsi_w4CoU_15000.wav,Screaming,Laughter|Screaming,0
+test,audio/eval/85/IVcori_bC9o_480000.wav,Gunshot,Gunshot,0
+test,audio/eval/57/Awxvsh2tM48_500000.wav,Whistling,Whistling,0
+test,audio/eval/56/hwSuNTGOaZc_30000.wav,Whispering,Whispering,0
+test,audio/eval/74/bH_4hTLhZi4_30000.wav,Alarm,Alarm,0
+test,audio/eval/50/MzK0doyIM70_500000.wav,Vehicle horn,Vehicle horn,0
+test,audio/eval/73/D1tl1eS7ubI_0.wav,Cough,Cough|Laughter,0
+test,audio/eval/03/fj0ssjUaRd8_320000.wav,Bark,Bark,0
+test,audio/eval/52/4GxRRVp3hD4_18000.wav,Laughter,Laughter|Whistling,0

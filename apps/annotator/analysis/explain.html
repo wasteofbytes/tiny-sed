@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Inside the recording trigger · MM audio</title>
+<style>
+:root{
+ --ink:#142d37;--muted:#526772;--line:#d6e0e0;--blue:#1262af;--orange:#aa480f;
+ --night:#122e39;--mint:#8fe5cb;--teal:#026952;--sky:#7bbcfa;--gold:#ffb276;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f5;color:var(--ink);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1120px,94%);margin:24px auto 38px}
+p,h1,h2,h3{margin:0}
+h1{font-size:clamp(28px,3.8vw,40px);line-height:1.13;letter-spacing:-.048em;margin:8px 0}
+h2{font-size:20px;letter-spacing:-.035em;line-height:1.25}
+h3{font-size:15px}
+p,small,footer{color:var(--muted)}
+small,footer{font-size:13px}
+button,input,select{font:inherit;cursor:pointer}
+button,select{font-size:13px;font-weight:600;background:white;border:1px solid #c8d5d6;padding:8px 12px;border-radius:8px;color:var(--ink)}
+button:hover,select:hover{border-color:var(--teal)}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ec9737;outline-offset:3px}
+.row,.line,.cases,.actions,.legend,.meter,.nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row,.line{justify-content:space-between}
+.eyebrow,.tag,.label{font-size:11px;letter-spacing:.105em;font-weight:750;text-transform:uppercase}
+.eyebrow{display:flex;align-items:center;gap:8px;color:var(--teal)}
+header input,select{min-height:40px}
+.selectbox{display:grid;gap:5px;font-size:12px;color:var(--muted)}
+.selectbox select{min-width:210px}
+.cases{margin:19px 0 14px;gap:7px}
+.cases .label{margin-right:5px;color:var(--muted)}
+.cases button[aria-pressed=true]{color:white;background:var(--teal);border-color:var(--teal)}
+.case-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;border:1px solid #0001}
+.timeline{background:var(--night);color:white;border-radius:16px 16px 0 0;padding:16px 22px 18px;font-size:13px}
+.timeline small,.timeline .label{color:#c3d6dc}
+.nav{gap:6px}
+.timeline button,.timeline select{background:#ffffff0b;border-color:#ffffff3d;color:#eef6fa}
+.timeline button:hover{background:#ffffff1a}
+.timeline .primary{background:var(--mint);border-color:var(--mint);color:#082e2b}
+.timeline .primary:hover{color:white}
+.timeline button{min-height:36px}
+.timeline .step{padding:4px 11px;font-size:18px;line-height:1}
+#stamp{font-size:20px;letter-spacing:-.035em;min-width:84px;font-weight:650;text-align:center}
+#play{min-width:118px}
+#overview{position:relative;cursor:crosshair;touch-action:pan-y;height:26px;margin:6px 0}
+#overview svg{width:100%;height:100%;display:block}
+#overview input{position:absolute;inset:0;width:100%;height:100%;appearance:none;background:transparent;margin:0}
+#overview input::-webkit-slider-thumb{appearance:none;background:#fff;width:4px;height:26px;border-radius:3px;box-shadow:0 0 0 2px var(--night)}
+#overview input::-moz-range-thumb{background:#fff;width:4px;height:26px;border:none;border-radius:3px;box-shadow:0 0 0 2px var(--night)}
+#window{border:1px solid white;position:absolute;inset-block:0;pointer-events:none}
+#overview input:hover{background:#ffffff0a}
+#matrix{display:grid;grid-template-columns:94px minmax(0,1fr);align-items:center;gap:5px 10px;margin-top:8px}
+#cells{display:grid;grid-template-columns:repeat(32,1fr);gap:3px;grid-row:1/4;grid-column:2;touch-action:pan-y;cursor:crosshair}
+#cells button{min-width:0;min-height:0;padding:0;display:grid;gap:5px;border:0;border-radius:3px;background:none}
+#cells button:hover,#cells button[aria-pressed=true]{outline:1.5px solid white;outline-offset:2px}
+#cells i{display:block;height:19px;background:#284754;border-radius:2px}
+#cells .freq{background:var(--sky)}
+#cells .var{background:var(--gold)}
+#cells .hit{background:var(--mint)}
+#cells .tail{background:repeating-linear-gradient(120deg,#256d66 0 4px,#398579 4px 6px)}
+#matrix .trackname{height:19px;line-height:19px;font-size:12px;font-weight:650}
+#ticks{display:flex;justify-content:space-between;color:#c3d6dc;grid-column:2;font-size:11px}
+.legend{color:#d2e1e5;font-size:12px;gap:15px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend i{width:13px;height:10px;display:inline-block;border-radius:2px}
+#filesummary{font-size:12px;color:#c3d6dc}
+#playerror{color:#ffcbab}
+.feedback{background:#dff5eb;border:1px solid #b5e3d3;border-top:0;border-radius:0 0 16px 16px;padding:17px 22px;color:#124c43;display:grid;align-items:center;grid-template-columns:1fr 210px;gap:20px}
+.feedback p{font-size:14px;color:inherit;margin-top:4px}
+.feedback.off{background:#e5ecee;color:#324e58;border-color:#cddadd}
+.feedback.hold{background:#e0f2f1;color:#12534e;border-color:#addcd6}
+#meter{display:flex;gap:3px;margin-top:6px}
+#meter i{height:13px;flex:1;background:#0b4d461e;border-radius:2px}
+#meter .on{background:#167e68}
+#remaining{font-weight:700}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+article,.work{border:1px solid var(--line);border-radius:15px;padding:19px 22px;background:white;min-width:0}
+article .tag{background:#eff3f5;letter-spacing:.065em;padding:4px 9px;border-radius:20px;color:#47616d}
+#bandFlag.yes{background:#e1efff;color:var(--blue)}
+#cvFlag.yes{background:#ffead8;color:var(--orange)}
+article p{font-size:14px;margin:6px 0 9px}
+.stepnum{font-weight:720;color:var(--blue);margin-right:5px}
+.orange{color:var(--orange)}
+.blue{color:var(--blue)}
+.result{display:flex;align-items:baseline;gap:12px;margin:8px 0 10px}
+.result strong{font-size:30px;font-weight:680;letter-spacing:-.045em;line-height:1.25}
+.result small{font-size:14px}
+.bandrow{display:grid;grid-template-columns:97px 1fr 64px;gap:8px;align-items:center;font-size:12px;height:24px}
+.bandrow .number{text-align:right}
+.bar{background:#eef2f5;border-radius:3px;position:relative;height:12px}
+.bar::before,.bar::after{content:"";position:absolute;left:25%;border-left:1px solid #52677280;top:-6px;bottom:-6px}
+.bar::after{left:75%;border-left:1.4px dashed #1d3950}
+.bar i{display:block;height:100%;background:#a4c7e9;border-radius:3px}
+.bandrow.lead{font-weight:750;color:#124e86}
+.bandrow .over{background:var(--blue)}
+.logscale{position:relative;height:18px;color:var(--muted);font-size:11px}
+.logscale span{position:absolute;transform:translateX(-50%)}
+#energy{height:192px;display:grid;align-items:end;grid-template-columns:repeat(10,1fr);gap:6px;position:relative;padding-bottom:24px}
+.slice{height:100%;min-width:0;position:relative;background:linear-gradient(transparent,#f9f2ee)}
+.slice b{position:absolute;bottom:0;background:#edab7b;width:100%;max-height:100%;border-radius:4px 4px 0 0}
+.slice .peak{background:#c15a18}
+.slice span{position:absolute;text-align:center;display:block;width:100%;font-size:11px;color:var(--muted);bottom:-22px}
+#mean{height:0;border-top:1.5px dashed #594336;position:absolute;width:100%;pointer-events:none}
+#mean span{position:absolute;right:2px;bottom:4px;font-size:11px;line-height:1.25;background:white;color:#674022;padding:1px 5px;border-radius:3px}
+.note{font-size:13px;display:block;margin-top:10px;border-top:1px solid #e6ebeb;padding-top:10px;color:var(--muted)}
+.work{margin-top:16px;font-size:14px}
+summary{font-size:16px;cursor:pointer;font-weight:675}
+.work p{margin:9px 0}
+#rank{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;margin:12px 0}
+#rank span{background:#eff4f6;padding:6px 7px;border-radius:5px}
+#rank .chosen{color:#fff;background:var(--blue)}
+.math{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:14px}
+footer{padding:14px 0;font-size:12px}
+@media(max-width:825px){
+.cards,.math{grid-template-columns:1fr}
+.feedback{grid-template-columns:auto;gap:12px}
+.meterbox{max-width:260px}
+.line{gap:6px}.cards{gap:12px}#matrix{grid-template-columns:85px 1fr}
+}
+@media(max-width:600px){
+main{width:95%;margin-top:14px}header{padding:0 4px}header p{font-size:14px}
+.selectbox{display:flex;align-items:center;justify-content:space-between;width:100%}
+.selectbox select{min-width:0;max-width:76%}
+.cases{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+.cases .label{display:none}.cases button{font-size:12px;padding:9px 4px}
+.timeline,.feedback,article,.work{padding:14px}
+#matrix{grid-template-columns:65px minmax(0,1fr);column-gap:5px}
+#matrix .trackname{font-size:11px}
+#cells{gap:1px}#cells button:hover,#cells button[aria-pressed=true]{outline-offset:0}
+#ticks{font-size:10px}
+.nav,.actions{gap:6px}
+.timeline button{font-size:12px;padding:8px}
+.timeline .step{padding:6px 9px}
+#stamp{font-size:18px;min-width:67px}#play{min-width:102px}
+.bandrow{grid-template-columns:84px 1fr 52px;font-size:11px;gap:4px}
+#energy{gap:3px}.slice span{font-size:10px}
+h2{font-size:17px}.tag{font-size:10px}#filesummary{font-size:11px}
+.legend{gap:9px;font-size:11px}.feedback p{font-size:13px}
+.cards{margin-top:12px}.result strong{font-size:26px}
+}
+</style>
+</head>
+<body>
+<main>
+<header class="row">
+<div>
+<div class="eyebrow"><svg aria-hidden="true" width="25" height="22" viewBox="0 0 25 22"><path d="M2 9v4m4-8v12m4-15v18m4-12v6m4-10v14m4-10v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg> MM &nbsp; / &nbsp; Recording trigger</div>
+<h1>What makes the recorder start?</h1>
+<p>Every 100 ms, either test can start recording. Each hit resets a one-second timer.</p>
+</div>
+<label class="selectbox">Recording<select id="file"></select></label>
+</header>
+<nav class="cases" aria-label="Guided examples">
+<span class="label">Try an example</span>
+<button data-file="0" data-i="78"><i class="case-dot" style="background:#7bbcfa"></i>Band rise · 7.9 s</button>
+<button data-file="0" data-i="89"><i class="case-dot" style="background:#82d8c0"></i>Release · 9.0 s</button>
+<button data-file="0" data-i="25"><i class="case-dot" style="background:#ffb276"></i>Short burst · 2.6 s</button>
+<button data-file="2" data-i="2686"><i class="case-dot" style="background:#afc4ce"></i>Quiet background</button>
+</nav>
+<section class="timeline" aria-label="Explore the recording">
+<div class="row">
+<div class="nav">
+<button id="back" class="step" aria-label="Previous 100 milliseconds">‹</button>
+<output id="stamp"></output>
+<button id="next" class="step" aria-label="Next 100 milliseconds">›</button>
+<button id="jump">Next hit →</button>
+</div>
+<div class="actions">
+<button id="slow">▷ Slow replay</button>
+<button class="primary" id="play">▶ Play audio</button>
+</div>
+</div>
+<div class="row" style="margin-top:12px"><div class="label" id="length"></div><span id="filesummary"></span></div>
+<div id="overview">
+<svg preserveAspectRatio="none" aria-hidden="true" id="overviewPlot"></svg><div id="window"></div>
+<input type="range" min="0" step="1" id="seek" aria-label="Decision time in recording">
+</div>
+<div class="row"><small id="range"></small><div class="legend"><span><i style="background:#8fe5cb"></i>Hit</span><span><i style="background:repeating-linear-gradient(120deg,#256d66 0 4px,#398579 4px 6px)"></i>Release</span><span><i style="background:#284754"></i>Off</span></div></div>
+<div id="matrix">
+<div class="trackname" style="color:var(--sky)">Band rise</div>
+<div class="trackname" style="color:var(--gold)">Variation</div>
+<div class="trackname" style="color:var(--mint)">Recording</div>
+<div id="cells"></div>
+<div id="ticks"></div>
+</div>
+<div class="line" style="margin-top:8px"><small>Pick a column to inspect 100 ms.</small><small id="audioRange"></small></div>
+<div id="playerror" role="alert"></div>
+</section>
+<section class="feedback" aria-label="Recording decision">
+<div><h2 id="decision"></h2><p id="reason"></p></div>
+<div class="meterbox"><div class="line"><span class="label">Release</span><span id="remaining"></span></div><div id="meter" aria-hidden="true"></div></div>
+</section>
+<div class="cards">
+<article>
+<div class="row"><h2><span class="stepnum">A</span> Frequency bands</h2><span class="tag" id="bandFlag"></span></div>
+<p>Has any band risen above <b>100×</b> its own recent background power?</p>
+<div class="result"><strong class="blue" id="ratio"></strong><small id="winner"></small></div>
+<div id="bands"></div>
+<div class="bandrow"><span></span><div class="logscale"><span style="left:25%">1×</span><span style="left:50%">10×</span><span style="left:75%;font-weight:750;color:#1d3950">100×</span><span style="left:100%">1k×</span></div></div>
+<div class="note">The dashed line marks 100×. Each step is a tenfold change. Bars stop at 1,000×.</div>
+</article>
+<article>
+<div class="row"><h2><span class="stepnum orange">B</span> Energy variation</h2><span class="tag" id="cvFlag"></span></div>
+<p>Does a short burst push energy variation above <b>1.0</b>?</p>
+<div class="result"><strong class="orange" id="cv"></strong><small id="peak"></small></div>
+<div id="energy" role="img"></div>
+<div class="note" id="cvNote"></div>
+</article>
+</div>
+<details class="work" open>
+<summary id="calculation">How the numbers are calculated</summary>
+<div class="math">
+<div><h3 class="blue">A &nbsp; Find the background power</h3><p id="history"></p><div id="rank"></div><p id="ratioMath"></p></div>
+<div><h3 class="orange">B &nbsp; Measure the burst</h3>
+<p>For each 10 ms slice, add the squared differences between neighboring samples. This makes slow changes less prominent.</p><p id="cvMath"></p><p>A constant microphone gain scales both sides of each ratio together. Clipping and changes in frequency response can still affect the result.</p></div>
+</div>
+</details>
+<footer>Recordings from mm and mm/aa · All times are relative to the file start. Playback uses a single 3.2 s excerpt per file with volume normalized for listening. The calculations use the original samples.</footer>
+</main>
+<script>
+const files = EXAMPLE_FILES
+const el = id=>document.getElementById(id)
+const labels = ['125–250 Hz','250–500 Hz','500–1,000 Hz','1–2 kHz','2–4 kHz','4–8 kHz','8–12 kHz']
+const sec = tick=>(tick/10).toFixed(1)+' s'
+const count = x=>Math.round(x).toLocaleString('en-US')
+const format = x=>x.toLocaleString('en-US',{maximumSignificantDigits:4})
+const average = a=>a.reduce((s,n)=>s+n,0)/a.length
+const previous = (f,i,k)=>f.bands.slice(Math.max(0,i-9),i).map(row=>row[k]).sort((a,b)=>a-b)
+function analyze(f) {
+ let last=-100
+ return f.bands.map((row,i)=>{
+  const ready=i>=2
+  const ratios=row.map((p,k)=>{
+   if(!ready)return 0
+   const sorted=previous(f,i,k)
+   const ref=sorted[Math.floor(sorted.length/4)]
+   return ref?p/ref:p?Infinity:0
+  })
+  const highest=Math.max(...ratios)
+  const k=ratios.indexOf(highest)
+  const parts=f.energy[i], mean=average(parts)
+  const sd=Math.sqrt(average(parts.map(v=>(v-mean)**2)))
+  const cv=sd/(mean||1)
+  const a=ready && highest>100, b=ready && cv>1
+  const hit=a||b
+  if(hit)last=i
+  return {ready,ratios,highest,k,mean,sd,cv,a,b,hit,last,saved:i-last<=10,remaining:Math.max(0,last+10-i)}
+ })
+}
+let fileIndex=0, f, blocks, i, left
+let audio, source, timer, mode, frame, startTime
+const exampleButtons=document.querySelectorAll('.cases button')
+el('file').innerHTML=files.map((x,j)=>'<option value="'+j+'">'+x.name+' · '+x.label+'</option>').join('')
+el('cells').innerHTML=Array.from({length:32},(_,j)=>'<button data-pos="'+j+'"><i></i><i></i><i></i></button>').join('')
+const cells=Array.from(el('cells').children)
+function timeline() {
+ const path=(key,fill)=>'<path fill="'+fill+'" d="'+blocks.map((b,j)=>b[key]?'M'+j+' 0h1v1h-1Z':'').join('')+'"/>'
+ el('overviewPlot').setAttribute('viewBox','0 0 '+blocks.length+' 1')
+ el('overviewPlot').innerHTML='<rect width="100%" height="1" fill="#284754"/>'+path('saved','#498d83')+path('hit','#8fe5cb')
+ el('length').textContent=f.name+' · '+f.duration+' s'
+ el('filesummary').textContent=f.starts+' starts · '+(100*f.saved/f.duration).toFixed(1)+'% saved'
+ el('seek').max=blocks.length-1
+ el('audioRange').textContent='Audio excerpt '+sec(f.start)+' – '+sec(f.start+32)
+}
+function windowView(){
+ el('window').style.left=100*left/blocks.length+'%'
+ el('window').style.width=100*32/blocks.length+'%'
+ el('range').textContent='Detail  '+sec(left)+' – '+sec(left+32)
+ el('ticks').innerHTML=[0,8,16,24,32].map(j=>'<span>'+((left+j)/10).toFixed(1)+'</span>').join('')
+ cells.forEach((node,j)=>{
+  const b=blocks[left+j]
+  node.children[0].className=b.a?'freq':''
+  node.children[1].className=b.b?'var':''
+  node.children[2].className=b.hit?'hit':b.saved?'tail':''
+  const output=b.hit?b.a&&b.b?'Both tests fired':b.a?'Band rise':'Energy variation':b.saved?'Release':'Off'
+  node.title=sec(left+j+1)+' · '+output
+  node.setAttribute('aria-label',node.title)
+ })
+}
+function showDecision(b){
+ const end=sec(i+1)
+ const status=el('decision')
+ const heading=b.hit?(i>0&&blocks[i-1].remaining?'Recording continues':'Recording starts'):
+      b.saved?b.remaining?'Recording continues during release':'Last block of release':'Recorder off'
+ status.textContent=heading+' · '+end
+ status.parentElement.parentElement.className='feedback'+(b.hit?'':b.saved?' hold':' off')
+ const future=sec(b.last+11)
+ let reason=''
+ if(!b.ready)reason='Learning the background from the first two blocks. The first possible hit is at 0.3 s.'
+ else if(b.hit){
+  const cause=b.a&&b.b?'Both tests fired.':b.a?'The '+labels[b.k]+' band crossed 100×.':'Energy variation crossed 1.0.'
+  reason=cause+' This block is saved. The timer runs to '+future+' unless another hit resets it.'
+ }else if(b.saved){
+  reason='Neither test fired. The last hit at '+sec(b.last+1)+' keeps recording through '+future+'.'
+ }else reason='Neither test fired, and the release timer is inactive. This block is discarded.'
+ if(fileIndex===0 && i===78)reason='The 500–1,000 Hz band crossed 100×. Hits at 8.2, 8.3 and 8.7 s extend this clip through 9.7 s.'
+ if(b.saved && b.last+11>f.duration*10)reason+=' The file ends first.'
+ el('reason').textContent=reason
+ el('remaining').textContent=sec(b.remaining)+' left'
+ el('meter').innerHTML=Array.from({length:10},(_,n)=>'<i class="'+(n<b.remaining?'on':'')+'"></i>').join('')
+}
+function showBands(b){
+ const {ready,ratios,highest,k}=b
+ el('bandFlag').textContent=!ready?'Learning':b.a?'Hit':'No hit'
+ el('bandFlag').className='tag'+(b.a?' yes':'')
+ el('ratio').textContent=ready?format(highest)+'×':'—'
+ el('winner').textContent=ready?'Strongest rise at '+labels[k]:'Collecting background samples'
+ el('bands').innerHTML=ratios.map((v,j)=>{
+  const width=Math.max(0,Math.min(100,25+25*Math.log10(v)))
+  return '<div class="bandrow'+(ready&&j===k?' lead':'')+'"><span>'+labels[j]+'</span><div class="bar"><i class="'+(v>100?'over':'')+'" style="width:'+width+'%"></i></div><span class="number">'+(ready?format(v)+'×':'—')+'</span></div>'
+ }).join('')
+ if(!ready){
+  el('history').textContent='This test needs two earlier blocks.'
+  el('rank').innerHTML=''
+  el('ratioMath').textContent=''
+  return
+ }
+ const sorted=previous(f,i,k)
+ const q=Math.floor(sorted.length/4)
+ const units=v=>format(v*1e9)
+ el('history').textContent='For '+labels[k]+', sort the previous '+sorted.length+' power readings. The highlighted value is the lower quartile. These readings use relative power units.'
+ el('rank').innerHTML=sorted.map((v,n)=>'<span class="'+(n===q?'chosen':'')+'">'+units(v)+'</span>').join('')
+ el('ratioMath').innerHTML='Current power ÷ background power<br><b>'+units(f.bands[i][k])+' ÷ '+units(sorted[q])+' ≈ '+format(highest)+'×</b>'
+}
+function showEnergy(b){
+ el('cvFlag').textContent=!b.ready?'Learning':b.b?'Hit':'No hit'
+ el('cvFlag').className='tag'+(b.b?' yes':'')
+ el('cv').textContent=b.cv.toFixed(3)
+ const parts=f.energy[i],peak=Math.max(...parts),peakIndex=parts.indexOf(peak)
+ const scale=168/Math.max(1,peak*1.03,b.mean*1.5)
+ el('peak').textContent='Peak slice at '+peakIndex*10+'–'+(peakIndex+1)*10+' ms'
+ el('energy').innerHTML=parts.map((v,j)=>{
+  const info=(j*10)+'–'+(j+1)*10+' ms · '+(v/(b.mean||1)).toFixed(2)+'× mean energy'
+  return '<div class="slice" title="'+info+'"><b class="'+(v===peak?'peak':'')+'" style="height:'+v*scale+'px"></b><span>'+((j+1)*10)+'</span></div>'
+ }).join('')+'<div id="mean" style="bottom:'+(24+b.mean*scale)+'px"><span>Mean</span></div>'
+ el('energy').setAttribute('aria-label','Ten 10 millisecond slices. Energy relative to the mean, in order, is '+parts.map(v=>(v/(b.mean||1)).toFixed(2)).join(', '))
+ el('cvNote').textContent='Ten 10 ms slices. The tallest bar is '+(peak/(b.mean||1)).toFixed(2)+'× the mean. The test uses the spread of all ten values.'
+ el('cvMath').innerHTML='Standard deviation ÷ mean energy<br><b>'+count(b.sd)+' ÷ '+count(b.mean)+' ≈ '+b.cv.toFixed(3)+'</b><br>This ratio is the coefficient of variation (CV).'
+}
+function render(){
+ const b=blocks[i]
+ if(mode!=='audio')el('play').textContent=left===f.start?'▶ Play audio':'▶ Play '+sec(f.start)+' excerpt'
+ el('stamp').textContent=sec(i+1)
+ el('seek').value=i
+ el('seek').setAttribute('aria-valuetext',sec(i+1))
+ el('back').disabled=i===0
+ el('next').disabled=i===blocks.length-1
+ el('jump').disabled=blocks.findIndex((v,j)=>j>i&&v.hit)<0
+ exampleButtons.forEach(n=>n.setAttribute('aria-pressed',String(+n.dataset.file===fileIndex && +n.dataset.i===i)))
+ cells.forEach((n,j)=>{
+  n.setAttribute('aria-pressed',String(left+j===i))
+  n.tabIndex=left+j===i?0:-1
+ })
+ el('calculation').textContent='The math for '+sec(i)+' – '+sec(i+1)
+ showDecision(b)
+ showBands(b)
+ showEnergy(b)
+}
+function stop(){
+ clearInterval(timer)
+ cancelAnimationFrame(frame)
+ if(source){source.onended=null;source.stop();source=null}
+ mode=''
+ el('play').textContent=f && left!==f.start?'▶ Play '+sec(f.start)+' excerpt':'▶ Play audio'
+ el('slow').textContent='▷ Slow replay'
+}
+function select(index,tick,center=false){
+ stop()
+ el('playerror').textContent=''
+ if(fileIndex!==index || !f){
+  fileIndex=index
+  el('file').value=index
+  f=files[index]
+  blocks=analyze(f)
+  timeline()
+  center=true
+ }
+ i=Math.min(blocks.length-1,Math.max(0,tick))
+ if(center||i<left||i>=left+32){
+  left=(i>=f.start&&i<f.start+32)?f.start:Math.max(0,Math.min(blocks.length-32,i-10))
+  windowView()
+ }
+ render()
+}
+el('file').onchange=e=>select(+e.target.value,files[e.target.value].focus,true)
+exampleButtons.forEach(n=>n.onclick=()=>select(+n.dataset.file,+n.dataset.i,true))
+el('seek').oninput=e=>select(fileIndex,+e.target.value)
+el('back').onclick=()=>select(fileIndex,i-1)
+el('next').onclick=()=>select(fileIndex,i+1)
+el('jump').onclick=()=>select(fileIndex,blocks.findIndex((b,j)=>j>i&&b.hit),true)
+el('cells').onclick=e=>{
+ const b=e.target.closest('button')
+ if(b)select(fileIndex,left+Number(b.dataset.pos))
+}
+el('cells').onkeydown=e=>{
+ if(!['ArrowLeft','ArrowRight'].includes(e.key))return
+ e.preventDefault()
+ select(fileIndex,i+(e.key==='ArrowRight'?1:-1))
+ cells[i-left].focus()
+}
+el('slow').onclick=()=>{
+ if(mode==='slow'){
+  clearInterval(timer)
+  mode='paused'
+  el('slow').textContent='▷ Resume replay'
+  return
+ }
+ const resume=mode==='paused'
+ stop()
+ mode='slow'
+ if(!resume)i=left
+ render()
+ el('slow').textContent='Ⅱ Pause replay'
+ timer=setInterval(()=>{
+  if(i>=left+31){stop();return}
+  i++
+  render()
+ },400)
+}
+el('play').onclick=async()=>{
+ if(mode==='audio'){stop();return}
+ stop()
+ mode='audio'
+ el('playerror').textContent=''
+ el('play').textContent='■ Stop audio'
+ try{
+  audio??=new AudioContext()
+  await audio.resume()
+  if(mode!=='audio')return
+  const pcm=new Int16Array(Uint8Array.from(atob(f.audio),c=>c.charCodeAt(0)).buffer)
+  const buf=audio.createBuffer(1,pcm.length,24000),wave=buf.getChannelData(0)
+  const peak=pcm.reduce((n,v)=>Math.max(n,Math.abs(v)),1)
+  for(let n=0;n<pcm.length;n++)wave[n]=.72*pcm[n]/peak*Math.min(1,n/120,(pcm.length-n)/120)
+  source=audio.createBufferSource()
+  source.buffer=buf
+  source.connect(audio.destination)
+  left=f.start
+  i=left
+  windowView()
+  render()
+  startTime=audio.currentTime
+  source.onended=()=>{source=null;stop();i=left+31;render()}
+  source.start()
+  function update(){
+   const tick=left+Math.min(31,Math.floor(10*(audio.currentTime-startTime)))
+   if(tick!==i){i=tick;render()}
+   frame=requestAnimationFrame(update)
+  }
+  update()
+ }catch{
+  stop()
+  el('playerror').textContent='Audio could not play in this browser. Slow replay still works.'
+ }
+}
+const initial=Math.max(0,files.findIndex(x=>x.name===location.hash.slice(1)))
+select(initial,files[initial].focus)
+</script>
+</body>
+</html>
