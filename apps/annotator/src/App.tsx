@@ -1,157 +1,148 @@
 import { useEffect, useMemo, useState } from 'react'
-import {
-  AudioLines, Brackets, Check, ChevronLeft, ChevronRight, CircleCheck,
-  FileAudio2, Focus, ListMusic, Maximize, Minus, MousePointerClick, Pause, Pencil,
-  Play, Plus, ScanLine, SkipBack, Tag, Trash2, X, ZoomIn, ZoomOut,
-} from 'lucide-react'
+import { AudioLines, ChevronLeft, ChevronRight, CircleCheck, FileAudio2, Pause, Play, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { clock, useAudio, type Annotation, type Recording } from './audio'
+import { useAudio } from './audio'
+import { clipCount, clipSeconds, clock } from './clips.mjs'
 import Spectrogram from './Spectrogram'
 import './App.css'
 
-function seconds(value: string) {
-  if (!/^(?:\d+:[0-5]\d|\d+)(?:[.,]\d{1,3})?$/.test(value)) return null
-  const [s, m = 0] = value.replace(',', '.').split(':').reverse().map(Number)
-  return Math.round((m * 60 + s) * 1000) / 1000
-}
+type Recording = { name: string, key: string, duration: number }
+type Annotation = { name: string, start: string, end: string, labels: string[] }
 
-function TimeField({ title, value, set, position, duration }: {
-  title: string, value: string, set: (v: string) => void, position: number, duration: number,
+function Player({ url, start, count, reviewed, saving, navigate }: {
+  url: string, start: number, count: number, reviewed?: Map<string, string[]>,
+  saving: boolean, navigate: (start: number) => boolean,
 }) {
-  const time = seconds(value)
-  const valid = time !== null && time <= duration
-  function mark(t: number) {
-    set(clock(Math.min(duration, Math.max(0, t))))
+  const audio = useAudio(url)
+  const end = start + clipSeconds
+  const options = useMemo(() => Array.from({ length: count }, (_, i) => {
+    const time = i * clipSeconds
+    return <SelectItem key={time} value={time}>
+      {clock(time)} – {clock(time + clipSeconds)}
+      {reviewed?.has(clock(time)) && <><CircleCheck className="text-emerald-700"/><span className="sr-only">Reviewed</span></>}
+    </SelectItem>
+  }), [count, reviewed])
+
+  function select(time: number) {
+    if (navigate(time)) audio.seek(time)
   }
-  return <div className="time-field">
-    <div className="field-title">
-      <label htmlFor={title}>{title}</label>
-      <button type="button" className="mark" onClick={() => mark(position)}
-        aria-label={'Set ' + title.toLowerCase() + ' at playhead'} title="Set at playhead">
-        <ScanLine/> Set
-      </button>
+
+  return <>
+    <div className="heading">
+      <label htmlFor="clip">Clip</label>
+      {reviewed && <span>{reviewed.size} of {count} reviewed</span>}
     </div>
-    <div className="stepper">
-      <Button type="button" variant="ghost" size="icon" aria-label={title + ' minus 10 ms'}
-        onClick={() => mark((time ?? position) - .01)}><Minus/></Button>
-      <input id={title} inputMode="decimal" value={value} placeholder="00:00.000" autoComplete="off"
-        aria-invalid={!!value && !valid} onFocus={e => e.currentTarget.select()}
-        onChange={e => set(e.target.value)} onBlur={() => { if (valid) mark(time) }}/>
-      <Button type="button" variant="ghost" size="icon" aria-label={title + ' plus 10 ms'}
-        onClick={() => mark((time ?? position) + .01)}><Plus/></Button>
+    <Select value={start} disabled={saving} onValueChange={time => {
+      if (time !== null && time !== start) select(time)
+    }}>
+      <SelectTrigger id="clip">
+        <SelectValue>{clock(start)} – {clock(start + clipSeconds)}</SelectValue>
+      </SelectTrigger>
+      <SelectContent alignItemWithTrigger={false}>
+        {options}
+      </SelectContent>
+    </Select>
+    {audio.error ? <p role="alert">{audio.error}</p> :
+      <Spectrogram key={start} buffer={audio.buffer} start={start} position={audio.position}/>}
+    <div className="transport">
+      <Button variant="outline" disabled={saving || !start} onClick={() => select(start - clipSeconds)}>
+        <ChevronLeft/>Previous
+      </Button>
+      <Button disabled={!audio.buffer} onClick={() =>
+        audio.playing ? audio.pause() : audio.play(audio.position >= end ? start : audio.position, end)
+      }>
+        {audio.playing ? <><Pause fill="currentColor"/>Pause</> : <><Play fill="currentColor"/>Play</>}
+      </Button>
+      <Button variant="outline" disabled={saving || end >= count * clipSeconds} onClick={() => select(end)}>
+        Next<ChevronRight/>
+      </Button>
     </div>
-  </div>
+  </>
 }
 
 export default function App() {
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [files, setFiles] = useState<Recording[]>([])
   const [index, setIndex] = useState(0)
   const [message, setMessage] = useState('')
-  const [labels, setLabels] = useState<string[]>([])
+  const [start, setStart] = useState(0)
+  const [rows, setRows] = useState<Annotation[]>([])
+  const [etag, setEtag] = useState('')
+  const [draft, setDraft] = useState('')
+  const [suggestions, setSuggestions] = useState<string[]>([])
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const file = files[index]
+  const count = file ? clipCount(file.duration) : 0
+  const path = file ? '/' + encodeURIComponent(file.name) + '?date=' + date : ''
+  const url = '/api/annotations' + path
+  const fileOptions = useMemo(() => files.map((item, i) =>
+    <SelectItem key={item.key} value={i}>
+      <span className="whitespace-normal break-all">{item.name}</span>
+    </SelectItem>
+  ), [files])
+  const reviewed = useMemo(() => new Map(rows.map(row => [row.start, row.labels])), [rows])
+  const labels = reviewed.get(clock(start))
+  const label = draft.trim()
+  const duplicate = labels?.includes(label)
 
   useEffect(() => {
+    if (!date) return
     const controller = new AbortController()
-    fetch('/api/files', { signal: controller.signal }).then(async res => {
+    fetch('/api/files?date=' + date, { signal: controller.signal }).then(async res => {
       if (!res.ok) throw new Error()
       const list = await res.json()
+      if (controller.signal.aborted) return
       setFiles(list)
-      if (!list.length) setMessage('No WAV recordings found in this collection.')
+      if (!list.length) setMessage('No recordings for this date.')
     }).catch(() => {
       if (!controller.signal.aborted) setMessage('Unable to load recordings. Check the Spaces connection.')
     })
     return () => controller.abort()
-  }, [])
-
-  return <>
-    <header>
-      <div className="wrap">
-        <div className="brand"><AudioLines strokeWidth={2.5}/></div>
-        <h1>Audio Annotator</h1>
-        <div className="collection"><span/>31 Dec 2026</div>
-      </div>
-    </header>
-    <main className="wrap">
-      {files.length ? <Editor key={index} {...{files, index, setIndex, labels, setLabels}}/> :
-        <div role="status" className="my-12 text-center">{message || 'Loading recordings…'}
-          {message && <Button className="ml-3" variant="outline" onClick={() => location.reload()}>Retry</Button>}
-        </div>}
-    </main>
-  </>
-}
-
-function Editor({ files, index, setIndex, labels, setLabels }: {
-  files: Recording[], index: number, setIndex: (i: number) => void,
-  labels: string[], setLabels: (v: string[]) => void,
-}) {
-  const { name, duration } = files[index]
-  const audio = useAudio(name)
-  const url = '/api/annotations/' + name
-  const [view, setView] = useState({ start: 0, end: duration })
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
-  const [label, setLabel] = useState('')
-  const [editing, setEditing] = useState('')
-  const [rows, setRows] = useState<Annotation[]>([])
-  const [etag, setEtag] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-  const start = seconds(from)
-  const end = seconds(to)
-  const valid = start !== null && end !== null && start < end && end <= duration
-  const span = view.end - view.start
-  const zoom = duration / span
-  const suggestions = useMemo(() => [...new Set([...labels, ...rows.map(r => r.label)])], [labels, rows])
-  const fileOptions = useMemo(() => files.map((file, i) =>
-    <SelectItem key={file.name} value={i}>{file.name}</SelectItem>
-  ), [files])
+  }, [date])
 
   useEffect(() => {
+    if (!count) return
     const controller = new AbortController()
     fetch(url, { signal: controller.signal, cache: 'no-store' }).then(async res => {
       if (!res.ok) throw new Error()
-      setRows(await res.json())
+      const saved: Annotation[] = await res.json()
+      if (controller.signal.aborted) return
+      setRows(saved)
       setEtag(res.headers.get('etag')!)
+      setSuggestions(previous => [...new Set([...previous, ...saved.flatMap(row => row.labels)])])
     }).catch(() => {
       if (!controller.signal.aborted) setError('Could not read the annotation file. Reload to try again.')
     })
     return () => controller.abort()
-  }, [url])
+  }, [url, count])
 
-  function navigate(i: number | null) {
-    if (i === null || i === index || saving) return
-    if ((label || editing) && !confirm('Discard this unsaved label?')) return
-    setLabels(suggestions)
-    setIndex(i)
+  function navigate(time: number, recording = index, day = date) {
+    if (saving || (draft && !confirm('Discard this unsaved label?'))) return false
+    setDraft('')
+    setStart(time)
+    if (recording !== index || day !== date) {
+      setIndex(recording)
+      setRows([])
+      setEtag('')
+      setError('')
+    }
+    if (day !== date) {
+      setDate(day)
+      setFiles([])
+      setMessage('')
+    }
+    return true
   }
 
-  function focus(center: number, length: number) {
-    const width = Math.min(duration, Math.max(0.1, length))
-    const left = Math.max(0, Math.min(center - width/2, duration-width))
-    setView({ start: left, end: left+width })
-  }
-
-  function changeZoom(factor: number) {
-    const center = valid ? (start+end)/2 : start ?? audio.position
-    focus(center >= view.start && center <= view.end ? center : (view.start+view.end)/2, span*factor)
-  }
-
-  function select(a: number, b: number | null) {
-    if (saving) return
-    setFrom(clock(a))
-    setTo(b === null ? '' : clock(b))
-    audio.seek(a)
-  }
-
-  function clear() {
-    setFrom('')
-    setTo('')
-    setLabel('')
-    setEditing('')
-  }
-
-  async function save(next: Annotation[], resetDraft = true) {
+  async function save(nextLabels?: string[]) {
+    if (!etag || saving) return
+    const next = rows.filter(row => row.start !== clock(start))
+    if (nextLabels) next.push({
+      name: file.key, start: clock(start), end: clock(start + clipSeconds), labels: nextLabels,
+    })
     setSaving(true)
     setError('')
     try {
@@ -161,13 +152,13 @@ function Editor({ files, index, setIndex, labels, setLabels }: {
         body: JSON.stringify(next),
       })
       if (res.status === 412) {
-        setError('Another browser changed this file. Reload before editing again. Your changes were not saved.')
+        setError('Another browser changed this recording. Copy any draft and reload before editing.')
         return
       }
       if (!res.ok) throw new Error()
       setRows(next)
       setEtag(res.headers.get('etag')!)
-      if (resetDraft) clear()
+      return true
     } catch {
       setError('Unable to save. Check the server and try again.')
     } finally {
@@ -175,128 +166,66 @@ function Editor({ files, index, setIndex, labels, setLabels }: {
     }
   }
 
-  function submit() {
-    if (saving || !etag || !valid || !label.trim()) return
-    const row = { id: editing || crypto.randomUUID(), label: label.trim(), start, end }
-    void save([...rows.filter(r => r.id !== editing), row].sort((a,b) => a.start-b.start))
-  }
-
-  function edit(row: Annotation) {
-    if (label && !confirm('Discard the current draft?')) return
-    setEditing(row.id)
-    select(row.start, row.end)
-    setLabel(row.label)
-    if (row.start < view.start || row.end > view.end) focus((row.start+row.end)/2, (row.end-row.start)*1.25)
-    document.getElementById('editor')?.scrollIntoView({ block: 'nearest' })
-  }
-
-  let hint = 'Tap twice or drag to select a range'
-  if (from && !to) hint = 'Tap again to set the end'
-  if (to && !from) hint = 'Set the start of the selection'
-  if ((from && (start === null || start > duration)) || (to && (end === null || end > duration))) {
-    hint = 'Enter a time within the recording in seconds or mm:ss.sss'
-  } else if (from && to && !valid) {
-    hint = 'Start must be before end'
-  }
-
-  return <>
-    <div className="file-bar">
-      <Select value={index} onValueChange={navigate} disabled={saving}>
-        <SelectTrigger aria-label="Recording" className="file-picker">
-          <FileAudio2/><SelectValue>{name}</SelectValue>
-        </SelectTrigger>
-        <SelectContent align="start" alignItemWithTrigger={false} className="file-options">
-          {fileOptions}
-        </SelectContent>
-      </Select>
-      <div className="navigation">
-        <Button size="icon" variant="outline" disabled={!index || saving} aria-label="Previous recording" onClick={() => navigate(index-1)}><ChevronLeft/></Button>
-        <span>{index+1} <span className="text-muted-foreground">of {files.length}</span></span>
-        <Button size="icon" variant="outline" disabled={index === files.length-1 || saving} aria-label="Next recording" onClick={() => navigate(index+1)}><ChevronRight/></Button>
+  return <main>
+    <h1><AudioLines aria-hidden="true"/>Audio Annotator</h1>
+    <div className="source">
+      <div>
+        <label htmlFor="date">Date</label>
+        <Input type="date" id="date" value={date} disabled={saving} onChange={e => navigate(0, 0, e.target.value)}/>
       </div>
+      {file && <div>
+        <label htmlFor="recording">Recording</label>
+        <Select value={index} disabled={saving} onValueChange={i => {
+          if (i !== null && i !== index) navigate(0, i)
+        }}>
+          <SelectTrigger id="recording">
+            <FileAudio2/><SelectValue><span className="truncate">{file.name}</span></SelectValue>
+          </SelectTrigger>
+          <SelectContent alignItemWithTrigger={false}>
+            {fileOptions}
+          </SelectContent>
+        </Select>
+      </div>}
     </div>
+    {!file ? <p role="status">{!date ? 'Select a date.' : message || 'Loading recordings…'}</p> :
+      !count ? <p role="status">This recording has no complete five-second clips.</p> : <>
+        <Player key={file.key} url={'/api/audio' + path} start={start} count={count}
+          reviewed={etag ? reviewed : undefined} saving={saving} navigate={navigate}/>
 
-    <section className="panel" id="editor" aria-label="Recording editor">
-      <div className="toolbar">
-        <h2>Spectrogram</h2>
-        <div className="zoom">
-          <Button size="icon" variant="ghost" disabled={zoom <= 1} aria-label="Zoom out" onClick={() => changeZoom(2)}><ZoomOut/></Button>
-          <span>{Number(zoom.toFixed(1))}×</span>
-          <Button size="icon" variant="ghost" disabled={span <= .100001} aria-label="Zoom in" onClick={() => changeZoom(.5)}><ZoomIn/></Button>
-          <i/>
-          <Button variant="ghost" title="Zoom to selection" aria-label="Zoom to selection" disabled={!valid}
-            onClick={() => { if (valid) focus((start+end)/2, (end-start)*1.2) }}>
-            <Focus/><span>Zoom to selection</span>
-          </Button>
-          <Button variant="ghost" title="Fit recording" aria-label="Fit recording" disabled={zoom <= 1}
-            onClick={() => setView({start:0, end:duration})}><Maximize/><span>Fit</span></Button>
-        </div>
-      </div>
-
-      {audio.error ? <div role="alert" className="p-8">{audio.error}</div> :
-        <Spectrogram buffer={audio.buffer} view={view} position={audio.position} rows={rows}
-          start={start} end={valid ? end : null} onSelect={select} />}
-      <input type="range" className="scrubber" min={0} max={duration} step={.001} aria-label="Playback position"
-        value={audio.position} aria-valuetext={clock(audio.position)}
-        style={{backgroundSize: audio.position / duration * 100 + '% 100%'}}
-        onChange={e => {
-          const t = e.target.valueAsNumber
-          audio.seek(t)
-          if (t < view.start || t > view.end) focus(t, span)
-        }}/>
-      <div className="transport">
-        <Button size="icon" variant="ghost" aria-label="Back to start" onClick={() => { audio.seek(0); focus(0, span) }}><SkipBack fill="currentColor"/></Button>
-        <Button size="icon" className="play" disabled={!audio.buffer} aria-label={audio.playing ? 'Pause' : 'Play'}
-          onClick={() => audio.playing ? audio.pause() : audio.play(audio.position >= duration ? 0 : audio.position, duration)}>
-          {audio.playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}
-        </Button>
-        <span className="elapsed">{clock(audio.position, 2)} <span>/ {clock(duration, Number.isInteger(duration) ? 0 : 2)}</span></span>
-        <Button variant="outline" aria-label="Play selection" className="preview" disabled={!valid || !audio.buffer}
-          onClick={() => { if (valid) audio.play(start, end) }}><Brackets/> Play selection</Button>
-        <span className="hint" role="status"><MousePointerClick/>{hint}</span>
-      </div>
-      <form onSubmit={e => { e.preventDefault(); submit() }}>
-        <fieldset disabled={saving}>
-          <TimeField title="Start" value={from} set={setFrom} position={audio.position} duration={duration}/>
-          <TimeField title="End" value={to} set={setTo} position={audio.position} duration={duration}/>
-          <div className="label-field">
-            <label htmlFor="label" className="field-title">Label</label>
-            <Input id="label" placeholder="Enter a label" value={label} list="suggestions" maxLength={120}
-              autoComplete="off" onChange={e => setLabel(e.target.value)}/>
+        <section>
+          <div className="heading">
+            <label htmlFor="label">Labels</label>
+            <span role="status">{saving ? 'Saving…' : error ? 'Save unavailable' :
+              !etag ? 'Loading…' : labels ? <><CircleCheck className="size-4 text-emerald-700"/>Saved</> : 'Unreviewed'}</span>
+          </div>
+          {error && <p role="alert">{error}</p>}
+          {!!labels?.length && <div className="labels">
+            {labels.map(value => <Button key={value} variant="secondary" disabled={saving}
+              aria-label={'Remove ' + value} onClick={() => save(labels.filter(v => v !== value))}>
+              <span>{value}</span><X/>
+            </Button>)}
+          </div>}
+          <form onSubmit={async e => {
+            e.preventDefault()
+            if (label && !duplicate && await save([...(labels ?? []), label])) {
+              setSuggestions(previous => [...new Set([...previous, label])])
+              setDraft('')
+            }
+          }}>
+            <Input id="label" placeholder="Add a label…" value={draft} list="suggestions" maxLength={120}
+              autoComplete="off" disabled={!etag} readOnly={saving} onChange={e => setDraft(e.target.value)}/>
             <datalist id="suggestions">{suggestions.map(v => <option value={v} key={v}/>)}</datalist>
-          </div>
-          <div className="actions">
-            {(from || to || label) && <Button type="button" size="icon" variant="ghost" aria-label="Clear selection" onClick={clear}><X/></Button>}
-            <Button className="add" type="submit" disabled={!etag || !valid || !label.trim() || saving}>
-              {editing ? <Check/> : <Plus/>}{editing ? 'Save changes' : 'Add label'}
-            </Button>
-          </div>
-        </fieldset>
-      </form>
-    </section>
-
-    <section className="annotations">
-      <div className="heading">
-        <h2>Annotations</h2><span className="count">{rows.length}</span>
-        <span className="status" role="status">{saving ? 'Saving…' : error ? 'Save unavailable' : etag && <><CircleCheck/> Saved locally</>}</span>
-      </div>
-      {error && <div role="alert" className="mb-3 text-sm text-destructive">{error}</div>}
-      <div className="panel">
-        {rows.length ? rows.map(row => <div key={row.id} className={'row' + (editing === row.id ? ' editing' : '')}>
-          <Button variant="outline" size="icon" disabled={!audio.buffer} aria-label={'Play ' + row.label}
-            onClick={() => audio.play(row.start, row.end)}><Play/></Button>
-          <button type="button" className="row-label" onClick={() => edit(row)} disabled={saving}>
-            <strong><Tag/>{row.label}</strong><span>{clock(row.start)} – {clock(row.end)}</span>
-          </button>
-          <Button variant="ghost" size="icon" aria-label={'Edit ' + row.label} disabled={saving} onClick={() => edit(row)}><Pencil/></Button>
-          <Button variant="ghost" size="icon" aria-label={'Delete ' + row.label} disabled={saving}
-            onClick={() => { if (confirm('Delete “' + row.label + '”?')) void save(rows.filter(r => r.id !== row.id), editing === row.id) }}><Trash2/></Button>
-        </div>) : <div className="empty">
-          <ListMusic/>
-          <strong>No annotations yet</strong>
-          <p>Select a range and add a label to get started.</p>
-        </div>}
-      </div>
-    </section>
-  </>
+            <Button type="submit" disabled={!etag || saving || !label || duplicate}><Plus/>Add</Button>
+          </form>
+          {duplicate && <p role="status">This label is already on the clip.</p>}
+          {labels ?
+            <Button variant="ghost" disabled={saving} onClick={() => {
+              if (!labels.length || confirm('Clear this review and its labels?')) void save()
+            }}>Clear review</Button> :
+            <Button variant="ghost" disabled={saving || !etag || !!label} onClick={() => save([])}>
+              <CircleCheck/>Mark reviewed without labels
+            </Button>}
+        </section>
+      </>}
+  </main>
 }

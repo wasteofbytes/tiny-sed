@@ -15,10 +15,10 @@ const spaces = new S3Client({
   },
 })
 
-app.use('/api', createApi(spaces, 'data/annotations.json'))
+app.use('/api', createApi(spaces, 'data/annotations'))
 if (dev) {
   const { createServer: createVite } = await import('vite')
-  const vite = await createVite({ server: { middlewareMode: true, hmr: { server } } })
+  const vite = await createVite({ server: { middlewareMode: true, ws: { server } } })
   app.use(vite.middlewares)
 } else {
   app.use(express.static('dist'))

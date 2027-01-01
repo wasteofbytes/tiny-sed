@@ -1,16 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-export type Recording = { name: string, duration: number }
-export type Interval = { start: number, end: number }
-export type Annotation = Interval & { id: string, label: string }
-
-export function clock(seconds: number, digits = 3) {
-  const rounded = Math.round(seconds * 10 ** digits) / 10 ** digits
-  return Math.floor(rounded / 60).toString().padStart(2, '0') + ':' +
-    (rounded % 60).toFixed(digits).padStart(digits ? digits + 3 : 2, '0')
-}
-
-export function useAudio(name: string) {
+export function useAudio(url: string) {
   const [buffer, setBuffer] = useState<AudioBuffer>()
   const [position, setPosition] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -22,7 +12,7 @@ export function useAudio(name: string) {
   useEffect(() => {
     const controller = new AbortController()
     async function load() {
-      const res = await fetch('/api/audio/' + name, { signal: controller.signal })
+      const res = await fetch(url, { signal: controller.signal })
       if (!res.ok) throw new Error()
       const bytes = await res.arrayBuffer()
       const data = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(bytes)
@@ -39,7 +29,7 @@ export function useAudio(name: string) {
       void context.current?.close()
       context.current = null
     }
-  }, [name])
+  }, [url])
 
   function pause() {
     cancelAnimationFrame(frame.current)

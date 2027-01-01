@@ -24,4 +24,7 @@ dist-ssr
 *.sw?
 
 .env
-/data/
+/data/*
+!/data/annotations/
+/data/annotations/*
+!/data/annotations/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json

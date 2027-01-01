@@ -1,68 +1,140 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { once } from 'node:events'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Readable } from 'node:stream'
+import { PassThrough, Readable } from 'node:stream'
 import express from 'express'
 import { S3Client } from '@aws-sdk/client-s3'
 import { createApi } from './api.mjs'
+import { clipCount, clock } from './src/clips.mjs'
 
-test('only listed recordings can be streamed or annotated', async t => {
+const recorder = 'd52e282b42abc4978f0fcb17d773f4d7/'
+const dec = recorder + '2026/12/31/'
+const jan = recorder + '2027/01/01/'
+const clip = { name: dec + 'a.wav', start: '00:00.00', end: '00:05.00', labels: ['speech', 'kettle'] }
+
+async function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), 'annotator-'))
-  const file = join(dir, 'annotations.json')
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const client = new S3Client()
-  const prefix = 'd52e282b42abc4978f0fcb17d773f4d7/2026/12/31/'
   client.send = async ({ input }) => {
     if (input.Prefix) {
-      assert.equal(input.Prefix, prefix)
-      return { Contents: [
-        { Key: prefix + 'clip.wav', Size: 48044 },
+      const prefix = input.Prefix
+      const Contents = []
+      if (prefix === dec) Contents.push({ Key: dec + 'b.wav', Size: 48000 * 12 + 44 })
+      if (prefix === dec || prefix === jan) Contents.push(
+        { Key: prefix + 'a.wav', Size: 48000 * 300 + 44 },
         { Key: prefix + 'private.txt', Size: 200 },
-        { Key: 'outside.wav', Size: 48044 },
-      ] }
+        { Key: prefix + 'nested/c.wav', Size: 200 },
+        { Key: 'outside.wav', Size: 48044 }
+      )
+      return { Contents }
     }
-    assert.equal(input.Key, prefix + 'clip.wav')
+    assert.equal(input.Key, jan + 'a.wav')
     assert.equal(input.Range, 'bytes=0-3')
     return { Body: Readable.from('RIFF'), ContentLength: 4, ContentRange: 'bytes 0-3/48044' }
   }
 
   async function start() {
-    const server = express().use(createApi(client, file)).listen(0, '127.0.0.1')
+    const server = express().use(createApi(client, dir)).listen(0, '127.0.0.1')
     await new Promise(resolve => server.once('listening', resolve))
     t.after(() => server.close())
     return 'http://127.0.0.1:' + server.address().port
   }
-  const base = await start()
-  assert.deepEqual(await (await fetch(base + '/files')).json(), [{ name: 'clip.wav', duration: 1 }])
-  assert.equal((await fetch(base + '/audio/outside.wav')).status, 404)
-  assert.equal((await fetch(base + '/annotations/..%2Fclip.wav')).status, 404)
-  const audio = await fetch(base + '/audio/clip.wav', { headers: { Range: 'bytes=0-3' } })
-  assert.equal(audio.status, 206)
-  assert.equal(await audio.text(), 'RIFF')
+  return { base: await start(), start, client, file: join(dir, '2026-12-31.json') }
+}
 
-  const path = '/annotations/clip.wav'
-  const first = await fetch(base + path)
-  assert.deepEqual(await first.json(), [])
-  const put = (rows, etag = first.headers.get('etag')) => fetch(base + path, {
+function put(url, rows, etag) {
+  return fetch(url, {
     method: 'PUT', headers: { 'Content-Type': 'application/json', 'If-Match': etag },
     body: JSON.stringify(rows),
   })
-  const a = { id: 'a', start: 0.1, end: 0.5, label: 'Rain' }
-  const b = { id: 'b', start: 0.4, end: 1, label: 'Car' }
-  for (const invalid of [{ start: -1 }, { start: 0.5 }, { end: 2 }, { label: ' ' }]) {
-    assert.equal((await put([{ ...a, ...invalid }])).status, 400)
-  }
-  assert.equal((await put([a, a])).status, 400)
-  const saved = await put([a, b])
-  assert.equal(saved.status, 204)
-  assert.equal((await put([])).status, 412)
-  const reloaded = await fetch(await start() + path)
-  assert.deepEqual(await reloaded.json(), [a, b])
-  assert.equal((await put([b], saved.headers.get('etag'))).status, 204)
+}
 
-  writeFileSync(file, '{')
-  assert.equal((await put([])).status, 500)
-  assert.equal(readFileSync(file, 'utf8'), '{')
+test('only full clips are offered with recording-relative times', () => {
+  assert.deepEqual([300, 12, 4.999, 5].map(clipCount), [60, 2, 0, 1])
+  assert.deepEqual([0, 55, 60, 190, 195].map(clock), ['00:00.00', '00:55.00', '01:00.00', '03:10.00', '03:15.00'])
+})
+
+test('only listed recordings on the requested calendar date can be read', async t => {
+  const { base } = await fixture(t)
+  for (const query of ['', '?date=2026-02-29', '?date=2026-13-01', '?date=../file', '?date=2026-12-31&date=2027-01-01']) {
+    assert.equal((await fetch(base + '/files' + query)).status, 400)
+  }
+  assert.deepEqual(await (await fetch(base + '/files?date=2026-12-30')).json(), [])
+  assert.deepEqual(await (await fetch(base + '/files?date=2026-12-31')).json(), [
+    { name: 'a.wav', key: dec + 'a.wav', duration: 300 },
+    { name: 'b.wav', key: dec + 'b.wav', duration: 12 },
+  ])
+  for (const path of ['/audio/outside.wav', '/annotations/..%2Fa.wav', '/audio/b.wav', '/annotations/b.wav']) {
+    assert.equal((await fetch(base + path + '?date=2027-01-01')).status, 404)
+  }
+  const audio = await fetch(base + '/audio/a.wav?date=2027-01-01', { headers: { Range: 'bytes=0-3' } })
+  assert.equal(audio.status, 206)
+  assert.equal(await audio.text(), 'RIFF')
+})
+
+test('switching away during playback cancels the recording download', async t => {
+  const { base, client } = await fixture(t)
+  await fetch(base + '/files?date=2026-12-31')
+  let signal
+  client.send = async (_, { abortSignal }) => {
+    signal = abortSignal
+    const body = new PassThrough()
+    body.write('RIFF')
+    return { Body: body, ContentLength: 48044 }
+  }
+  const audio = await fetch(base + '/audio/a.wav?date=2026-12-31')
+  const stopped = once(signal, 'abort', { signal: AbortSignal.timeout(2000) })
+  await audio.body.cancel()
+  await stopped
+})
+
+test('rejects invalid labels, timestamps, duplicate reviews and incomplete clips', async t => {
+  const { base } = await fixture(t)
+  const url = base + '/annotations/a.wav?date=2026-12-31'
+  const etag = (await fetch(url)).headers.get('etag')
+  for (const invalid of [
+    { start: 0 }, { start: '00:00' }, { end: '00:04.99' }, { start: '00:01.00', end: '00:06.00' },
+    { start: '00:60.00', end: '01:05.00' }, { start: '05:00.00', end: '05:05.00' },
+    { name: dec + 'b.wav' }, { name: jan + 'a.wav' }, { labels: 'rain' }, { labels: [' '] },
+    { labels: [1] }, { labels: ['rain', 'rain'] }, { id: 'legacy' },
+  ]) {
+    assert.equal((await put(url, [{ ...clip, ...invalid }], etag)).status, 400)
+  }
+  assert.equal((await put(url, [clip, clip], etag)).status, 400)
+  const tail = { ...clip, name: dec + 'b.wav', start: '00:10.00', end: '00:15.00' }
+  assert.equal((await put(base + '/annotations/b.wav?date=2026-12-31', [tail], etag)).status, 400)
+})
+
+test('daily JSON keeps sorted reviews across recordings, dates and restarts', async t => {
+  const { base, start, file } = await fixture(t)
+  const path = '/annotations/a.wav?date=2026-12-31'
+  const other = base + '/annotations/b.wav?date=2026-12-31'
+  const tomorrow = base + '/annotations/a.wav?date=2027-01-01'
+  const first = await fetch(base + path)
+  assert.deepEqual(await first.json(), [])
+  const etag = first.headers.get('etag')
+  const b = { ...clip, name: dec + 'b.wav' }
+  const empty = { ...clip, start: '03:10.00', end: '03:15.00', labels: [] }
+  assert.equal((await put(other, [b], etag)).status, 204)
+  const saved = await put(base + path, [empty, clip], etag)
+  assert.equal(saved.status, 204)
+  assert.equal((await put(base + path, [], etag)).status, 412)
+  assert.deepEqual(await (await fetch(tomorrow)).json(), [])
+  assert.equal((await put(tomorrow, [{ ...clip, name: jan + 'a.wav' }], etag)).status, 204)
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), [clip, empty, b])
+  const reloaded = await fetch(await start() + path)
+  assert.equal(reloaded.headers.get('etag'), saved.headers.get('etag'))
+  assert.deepEqual(await reloaded.json(), [clip, empty])
+  assert.equal((await put(base + path, [], saved.headers.get('etag'))).status, 204)
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), [b])
+
+  for (const broken of ['{', '{}', '[{"name":"bad"}]']) {
+    writeFileSync(file, broken)
+    assert.equal((await put(base + path, [], etag)).status, 500)
+    assert.equal(readFileSync(file, 'utf8'), broken)
+  }
 })
