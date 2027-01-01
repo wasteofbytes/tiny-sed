@@ -1,6 +1,0 @@
-torch==2.7.0
-torchaudio==2.7.0
-numpy==2.4.6
-soundfile==0.14.0
-scikit-learn==1.9.1
-matplotlib==3.11.2
