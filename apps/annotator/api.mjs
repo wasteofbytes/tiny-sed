@@ -1,56 +1,21 @@
-import { GetObjectCommand, paginateListObjectsV2 } from '@aws-sdk/client-s3'
+import { GetObjectCommand } from '@aws-sdk/client-s3'
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import express from 'express'
-import { clipSeconds, clock } from './src/clips.mjs'
-
-const Bucket = 'sonic-edge-fra1-e720f7f4dc'
-const recorder = 'd52e282b42abc4978f0fcb17d773f4d7'
-const wav = /^[\w.-]+\.wav$/i
-
-function seconds(time) {
-  const [minutes, remainder] = time.split(':')
-  return Number(minutes) * 60 + Number(remainder)
-}
-
-function validRows(rows, prefix, recording) {
-  const seen = new Set()
-  return Array.isArray(rows) && rows.every(row => {
-    if (!row || Object.keys(row).length !== 4 || typeof row.name !== 'string' ||
-        !row.name.startsWith(prefix) || !wav.test(row.name.slice(prefix.length)) ||
-        typeof row.start !== 'string' || !Array.isArray(row.labels)) return false
-    const start = seconds(row.start)
-    const end = start + clipSeconds
-    if (start < 0 || start % clipSeconds !== 0 || row.start !== clock(start) || row.end !== clock(end)) return false
-    if (recording && (row.name !== recording.key || end > recording.duration)) return false
-    const id = row.name + ':' + row.start
-    if (seen.has(id)) return false
-    seen.add(id)
-    return row.labels.every(label => typeof label === 'string' && label && label.trim() === label && label.length <= 120) &&
-      new Set(row.labels).size === row.labels.length
-  })
-}
-
-function load(filename, prefix) {
-  try {
-    const rows = JSON.parse(readFileSync(filename, 'utf8'))
-    if (!validRows(rows, prefix)) throw new Error('Invalid annotations')
-    return rows
-  } catch (error) {
-    if (error.code === 'ENOENT') return []
-    throw error
-  }
-}
+import { Bucket, listFiles, load, prefixFor, seconds, validRows, writeRows } from './storage.mjs'
 
 function version(rows) {
   return '"' + createHash('sha256').update(JSON.stringify(rows)).digest('hex') + '"'
 }
 
-export function createApi(client, directory) {
+export function createApi(client, directory, model = null) {
   const api = express.Router()
   let listing
+
+  api.get('/model', async (_req, res) => {
+    res.set('Cache-Control', 'no-store').json(await model)
+  })
 
   api.use((req, res, next) => {
     const { date } = req.query
@@ -58,33 +23,25 @@ export function createApi(client, directory) {
         !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
       return res.sendStatus(400)
     }
-    res.locals.prefix = recorder + '/' + date.replaceAll('-', '/') + '/'
+    res.locals.prefix = prefixFor(date)
     res.locals.filename = join(directory, date + '.json')
     next()
   })
 
-  async function listFiles(prefix) {
-    const files = new Map()
-    for await (const page of paginateListObjectsV2({ client }, { Bucket, Prefix: prefix })) {
-      for (const { Key, Size } of page.Contents ?? []) {
-        const name = Key.slice(prefix.length)
-        if (!Key.startsWith(prefix) || !wav.test(name) || !(Size > 44)) continue
-        // These recorders write a 44-byte WAV header and 24 kHz mono PCM16.
-        files.set(name, { name, key: Key, duration: (Size - 44) / 48000 })
-      }
-    }
+  async function list(prefix) {
+    const files = await listFiles(client, prefix)
     listing = { prefix, files }
     return files
   }
 
   api.get('/files', async (_req, res) => {
-    const files = await listFiles(res.locals.prefix)
-    res.json([...files.values()].sort((a, b) => a.name.localeCompare(b.name)))
+    const files = await list(res.locals.prefix)
+    res.json([...files.values()].map(({ name, key, duration }) => ({ name, key, duration })))
   })
 
   api.param('name', async (_req, res, next, name) => {
     const { prefix } = res.locals
-    const files = listing?.prefix === prefix ? listing.files : await listFiles(prefix)
+    const files = listing?.prefix === prefix ? listing.files : await list(prefix)
     if (!files.has(name)) return res.sendStatus(404)
     res.locals.recording = files.get(name)
     next()
@@ -118,9 +75,7 @@ export function createApi(client, directory) {
     if (req.get('if-match') !== version(current)) return res.sendStatus(412)
     const next = all.filter(row => row.name !== recording.key).concat(req.body)
     next.sort((a, b) => a.name.localeCompare(b.name) || seconds(a.start) - seconds(b.start))
-    mkdirSync(directory, { recursive: true })
-    writeFileSync(filename + '.tmp', JSON.stringify(next, null, 2) + '\n', { mode: 0o600 })
-    renameSync(filename + '.tmp', filename)
+    writeRows(filename, next)
     res.set('ETag', version(next.filter(row => row.name === recording.key))).status(204).end()
   })
 

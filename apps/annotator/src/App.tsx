@@ -5,18 +5,24 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAudio } from './audio'
 import { clipCount, clipSeconds, clock } from './clips.mjs'
+import { predict } from './predict.mjs'
 import Spectrogram from './Spectrogram'
 import './App.css'
 
 type Recording = { name: string, key: string, duration: number }
 type Annotation = { name: string, start: string, end: string, labels: string[] }
+type Model = { weights: number[], bias: number, threshold: number }
 
-function Player({ url, start, count, reviewed, saving, navigate }: {
+function Player({ url, start, count, reviewed, saving, navigate, model, onConfirm }: {
   url: string, start: number, count: number, reviewed?: Map<string, string[]>,
   saving: boolean, navigate: (start: number) => boolean,
+  model: Model | null, onConfirm?: (labels: string[]) => Promise<boolean | undefined>,
 }) {
   const audio = useAudio(url)
+  const [features, setFeatures] = useState<{ start: number, values: number[] }>()
   const end = start + clipSeconds
+  const prediction = reviewed && !reviewed.has(clock(start)) && !audio.error && features?.start === start
+    ? predict(model, features.values) : []
   const options = useMemo(() => Array.from({ length: count }, (_, i) => {
     const time = i * clipSeconds
     return <SelectItem key={time} value={time}>
@@ -45,7 +51,7 @@ function Player({ url, start, count, reviewed, saving, navigate }: {
       </SelectContent>
     </Select>
     {audio.error ? <p role="alert">{audio.error}</p> :
-      <Spectrogram key={start} buffer={audio.buffer} start={start} position={audio.position}/>}
+      <Spectrogram key={start} buffer={audio.buffer} start={start} position={audio.position} onFeatures={setFeatures}/>}
     <div className="transport">
       <Button variant="outline" disabled={saving || !start} onClick={() => select(start - clipSeconds)}>
         <ChevronLeft/>Previous
@@ -59,10 +65,17 @@ function Player({ url, start, count, reviewed, saving, navigate }: {
         Next<ChevronRight/>
       </Button>
     </div>
+    {!!prediction.length && <div className="prediction">
+      <div role="status">Predicted label<strong>{prediction.join(', ')}</strong></div>
+      <Button disabled={saving || !onConfirm} onClick={async () => {
+        if (await onConfirm?.(prediction) && end < count * clipSeconds) select(end)
+      }}>Confirm Prediction</Button>
+    </div>}
   </>
 }
 
 export default function App() {
+  const [model, setModel] = useState<Model | null>(null)
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [files, setFiles] = useState<Recording[]>([])
   const [index, setIndex] = useState(0)
@@ -87,6 +100,16 @@ export default function App() {
   const labels = reviewed.get(clock(start))
   const label = draft.trim()
   const duplicate = labels?.includes(label)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/model', { signal: controller.signal }).then(async res => {
+      if (res.ok) setModel(await res.json())
+    }).catch(() => {
+      if (!controller.signal.aborted) console.warn('Predictions unavailable')
+    })
+    return () => controller.abort()
+  }, [])
 
   useEffect(() => {
     if (!date) return
@@ -158,6 +181,7 @@ export default function App() {
       if (!res.ok) throw new Error()
       setRows(next)
       setEtag(res.headers.get('etag')!)
+      if (nextLabels?.length) setSuggestions(previous => [...new Set([...previous, ...nextLabels])])
       return true
     } catch {
       setError('Unable to save. Check the server and try again.')
@@ -190,7 +214,8 @@ export default function App() {
     {!file ? <p role="status">{!date ? 'Select a date.' : message || 'Loading recordings…'}</p> :
       !count ? <p role="status">This recording has no complete five-second clips.</p> : <>
         <Player key={file.key} url={'/api/audio' + path} start={start} count={count}
-          reviewed={etag ? reviewed : undefined} saving={saving} navigate={navigate}/>
+          reviewed={etag ? reviewed : undefined} saving={saving} navigate={navigate}
+          model={model} onConfirm={draft ? undefined : save}/>
 
         <section>
           <div className="heading">
@@ -207,10 +232,7 @@ export default function App() {
           </div>}
           <form onSubmit={async e => {
             e.preventDefault()
-            if (label && !duplicate && await save([...(labels ?? []), label])) {
-              setSuggestions(previous => [...new Set([...previous, label])])
-              setDraft('')
-            }
+            if (label && !duplicate && await save([...(labels ?? []), label])) setDraft('')
           }}>
             <Input id="label" placeholder="Add a label…" value={draft} list="suggestions" maxLength={120}
               autoComplete="off" disabled={!etag} readOnly={saving} onChange={e => setDraft(e.target.value)}/>

@@ -48,6 +48,18 @@ Open the printed HTTPS URL on a phone. Anyone with the URL can listen and edit o
 
 A check mark in the clip picker means the clip has been reviewed. If another browser changes the same recording, the server rejects the stale save. Copy your draft before reloading.
 
+## Confirm a prediction
+
+On some unreviewed clips, the player suggests `no_activity`. Listen for quiet events before accepting. **Confirm Prediction** saves the suggested label and moves to the next clip in this recording. On the last clip it stays put. To ignore a suggestion, enter your own labels as usual. A failed save keeps the current clip open.
+
+The server trains a small logistic regression model in the background on every startup. Restart the server and reload the page to include new reviews. Confirmed predictions count as ordinary reviews. Only clips labeled solely `no_activity` count as inactive. Other labeled clips count as active. Empty reviews and unreviewed clips are excluded.
+
+The first run downloads each labeled recording from Spaces. The server caches only numeric features under the Git-ignored `data/features-v1/` directory and checks recording ETags for changes. The browser gets the fitted coefficients and threshold from `GET /api/model` and scores the audio already loaded for playback. Manual annotation remains available during training or if training fails.
+
+Validation holds out entire recordings. Within each training split, the model chooses the threshold with the most suggestions at 95% or higher precision, considering scores of at least 0.90. The server enables suggestions only if the held-out results reach 95% precision with at least 20 suggestions across two or more recordings. The startup log includes precision, recall, coverage and the recording and time of each false suggestion. Performance on new days may differ.
+
+The repository's January 1 reviews are already migrated. For older local copies, stop the server and run `node migrate.mjs` once. It replaces `silence` and `noise` with `no_activity` when they are the only labels. For mixed clips it keeps the event labels.
+
 ## Local results
 
 The server writes one JSON array per day in `data/annotations/YYYY-MM-DD.json`. Each entry identifies a clip by its full Spaces object name and its start time. Times are offsets from the beginning of the recording in `MM:SS.ss`.
@@ -58,7 +70,7 @@ The server writes one JSON array per day in `data/annotations/YYYY-MM-DD.json`. 
     "name": "d52e282b42abc4978f0fcb17d773f4d7/2027/01/01/074500.000000000-d3119016db4c8821.wav",
     "start": "03:10.00",
     "end": "03:15.00",
-    "labels": ["silence", "speech", "kettle"]
+    "labels": ["speech", "kettle"]
   }
 ]
 ```

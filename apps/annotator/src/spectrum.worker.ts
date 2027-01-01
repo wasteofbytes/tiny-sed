@@ -1,4 +1,6 @@
 import FFT from 'fft.js'
+import { clipSeconds } from './clips.mjs'
+import { clipFeatures, rate as recorderRate } from './frames.mjs'
 
 const size = 1024
 const fft = new FFT(size)
@@ -19,6 +21,7 @@ for (let i = 0; i < 256; i++) {
   colors[i*4+3] = 255
 }
 const palette = new Uint32Array(colors.buffer)
+let analyzed = false
 
 self.onmessage = ({ data }) => {
   const { samples, rate, width, height } = data
@@ -50,4 +53,9 @@ self.onmessage = ({ data }) => {
     }
   }
   self.postMessage({ pixels, width, height }, { transfer: [pixels.buffer] })
+  // Each worker handles one clip. Redrawing on resize doesn't change its features.
+  if (!analyzed && rate === recorderRate && samples.length === rate * clipSeconds) {
+    analyzed = true
+    self.postMessage({ features: clipFeatures(samples.map((v: number) => v * 32768)) })
+  }
 }

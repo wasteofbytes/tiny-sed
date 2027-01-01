@@ -38,6 +38,9 @@ p[role=alert] { color: var(--destructive); margin: 12px 0; }
 .playhead { position: absolute; height: 100%; border-left: 2px solid white; box-shadow: 1px 0 2px #0005; }
 .playhead::before { content: ''; position: absolute; left: -7px; border: 6px solid transparent; border-top: 8px solid white; }
 .transport { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 10px; }
+.prediction { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.prediction div { color: var(--muted-foreground); font-size: 13px; }
+.prediction strong { display: block; color: var(--foreground); font-size: 15px; font-weight: 600; }
 
 section { border-top: 1px solid var(--border); margin-top: 24px; padding-top: 20px; }
 section label { font-size: 16px; font-weight: 600; margin-bottom: 10px; }

@@ -15,7 +15,7 @@ const dec = recorder + '2026/12/31/'
 const jan = recorder + '2027/01/01/'
 const clip = { name: dec + 'a.wav', start: '00:00.00', end: '00:05.00', labels: ['speech', 'kettle'] }
 
-async function fixture(t) {
+async function fixture(t, model) {
   const dir = mkdtempSync(join(tmpdir(), 'annotator-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const client = new S3Client()
@@ -38,7 +38,7 @@ async function fixture(t) {
   }
 
   async function start() {
-    const server = express().use(createApi(client, dir)).listen(0, '127.0.0.1')
+    const server = express().use(createApi(client, dir, model)).listen(0, '127.0.0.1')
     await new Promise(resolve => server.once('listening', resolve))
     t.after(() => server.close())
     return 'http://127.0.0.1:' + server.address().port
@@ -137,4 +137,19 @@ test('daily JSON keeps sorted reviews across recordings, dates and restarts', as
     assert.equal((await put(base + path, [], etag)).status, 500)
     assert.equal(readFileSync(file, 'utf8'), broken)
   }
+})
+
+test('the model is optional and training does not block manual review', async t => {
+  const { promise, resolve } = Promise.withResolvers()
+  const { base } = await fixture(t, promise)
+  const pending = fetch(base + '/model')
+  const review = await fetch(base + '/annotations/a.wav?date=2026-12-31')
+  assert.equal((await put(review.url, [clip], review.headers.get('etag'))).status, 204)
+  const model = { weights: [1], bias: 0, threshold: 0.9 }
+  resolve(model)
+  const response = await pending
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert.deepEqual(await response.json(), model)
+  const disabled = await fixture(t)
+  assert.equal(await (await fetch(disabled.base + '/model')).json(), null)
 })

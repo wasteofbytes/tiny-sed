@@ -1,22 +1,19 @@
 import { readFileSync } from 'node:fs'
-import FFT from 'fft.js'
+import { bands, db, hop, rate, spectralFrames } from '../src/frames.mjs'
 
-export const rate = 24000
-export const hop = 512
-const size = 1024
-const fft = new FFT(size)
-const hann = Float64Array.from({ length: size }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / size))
-const db = power => 10 * Math.log10(Math.max(1e-16, power))
+export { bands, hop, rate }
 export const budgets = [100, 250, 500, 1000]
 export const cuts = [-95, -90, -85, -80, -75, -70, -65, -60]
 export const offsets = [6, 10, 15, 20]
 export const gains = [-6, 0, 6]
-export const bands = [0, 125, 250, 500, 1000, 2000, 4000, 8000, 12000]
 const cutoffs = [...new Set(cuts.flatMap(c => gains.map(g => c - g)))]
 
 // The recorder writes canonical 44-byte PCM headers.
 export function readWav(path) {
-  const b = readFileSync(path)
+  return decodeWav(readFileSync(path), path)
+}
+
+export function decodeWav(b, path) {
   if (b.length < 44 || b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 16) !== 'WAVEfmt ' ||
       b.readUInt32LE(16) !== 16 || b.readUInt16LE(20) !== 1 || b.readUInt16LE(22) !== 1 ||
       b.readUInt32LE(24) !== rate || b.readUInt16LE(34) !== 16 || b.toString('ascii', 36, 40) !== 'data' ||
@@ -47,44 +44,9 @@ export function stepPower(samples, start, end) {
 }
 
 export function frames(samples) {
-  const input = new Float64Array(size)
-  const bins = fft.createComplexArray()
-  const magnitude = new Float64Array(hop - 1)
-  const previous = new Float64Array(hop - 1)
-  const rows = []
-  for (let end = size; end <= samples.length; end += hop) {
-    const x = samples.subarray(end - size, end)
-    let sum = 0, energy = 0, crossings = 0
-    for (let i = 0; i < size; i++) {
-      sum += x[i]
-      energy += x[i] ** 2
-      if (i && (x[i] < 0) !== (x[i - 1] < 0)) crossings++
-    }
-    for (let i = 0; i < size; i++) input[i] = (x[i] - sum / size) * hann[i] / 32768
-    fft.realTransform(bins, input)
-    const power = new Float64Array(hop - 1)
-    const band = new Float64Array(bands.length - 1)
-    let total = 0, magSum = 0, logSum = 0, pLogP = 0, group = 0
-    for (let k = 1; k < hop; k++) {
-      // One-sided power, corrected for Hann mean square of 3/8.
-      const p = (bins[2*k] ** 2 + bins[2*k+1] ** 2) * 16 / (3 * size ** 2)
-      power[k - 1] = p
-      while (k * rate / size >= bands[group + 1]) group++
-      band[group] += p
-      magnitude[k - 1] = Math.sqrt(p)
-      magSum += magnitude[k - 1]
-      total += p
-      const log = Math.log(Math.max(p, 1e-30))
-      logSum += log
-      pLogP += p * log
-    }
-    let flux = 0
-    for (let k = 0; k < power.length; k++) {
-      const current = magnitude[k] / (magSum || 1)
-      flux += Math.abs(current - previous[k]) / 2
-      previous[k] = current
-    }
-    const sorted = power.slice().sort()
+  const rows = spectralFrames(samples)
+  for (const row of rows) {
+    const sorted = row.power.slice().sort()
     const counts = {}
     function above(limit) {
       let i = sorted.length
@@ -93,11 +55,7 @@ export function frames(samples) {
     }
     for (const cut of cutoffs) counts[cut] = above(10 ** (cut / 10))
     for (const offset of offsets) counts['+' + offset] = above(sorted[255] * 10 ** (offset / 10))
-    rows.push({
-      end, power, band, counts, flux, level: db(energy / size / 32768 ** 2), zcr: crossings / (size - 1),
-      entropy: total ? (Math.log(total) - pLogP / total) / Math.log(power.length) : 0,
-      flatness: total ? Math.exp(logSum / power.length) * power.length / total : 0,
-    })
+    row.counts = counts
   }
   return rows
 }

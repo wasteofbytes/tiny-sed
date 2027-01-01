@@ -1,21 +1,23 @@
-import { S3Client } from '@aws-sdk/client-s3'
+import { spaces } from './storage.mjs'
 import express from 'express'
 import { createServer } from 'node:http'
+import { Worker } from 'node:worker_threads'
 import { createApi } from './api.mjs'
 
 const app = express()
 const server = createServer(app)
 const dev = process.argv.includes('--dev')
-const spaces = new S3Client({
-  region: 'us-east-1',
-  endpoint: 'https://fra1.digitaloceanspaces.com',
-  credentials: {
-    accessKeyId: process.env.SPACES_ACCESS_KEY,
-    secretAccessKey: process.env.SPACES_SECRET_KEY,
-  },
+const directory = 'data/annotations'
+const model = new Promise((resolve, reject) => {
+  const worker = new Worker(new URL('./train.mjs', import.meta.url), { workerData: directory })
+  worker.once('message', resolve)
+  worker.once('error', reject)
+  worker.once('exit', () => resolve(null))
+}).catch(error => {
+  console.error('Suggestions disabled, training failed', error.message)
+  return null
 })
-
-app.use('/api', createApi(spaces, 'data/annotations'))
+app.use('/api', createApi(spaces, directory, model))
 if (dev) {
   const { createServer: createVite } = await import('vite')
   const vite = await createVite({ server: { middlewareMode: true, ws: { server } } })
