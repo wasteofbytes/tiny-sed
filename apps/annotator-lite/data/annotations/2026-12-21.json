@@ -1,0 +1,186 @@
+[
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/082500.000000000-6131a29f38806286.wav",
+    "start": "00:00.00",
+    "end": "00:03.00",
+    "labels": [
+      "speech"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:00.00",
+    "end": "00:03.00",
+    "labels": [
+      "speech"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:03.00",
+    "end": "00:06.00",
+    "labels": [
+      "speech"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:06.00",
+    "end": "00:09.00",
+    "labels": [
+      "activity"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:09.00",
+    "end": "00:12.00",
+    "labels": [
+      "activity"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:12.00",
+    "end": "00:15.00",
+    "labels": [
+      "no_activity"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:15.00",
+    "end": "00:18.00",
+    "labels": [
+      "activity"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:18.00",
+    "end": "00:21.00",
+    "labels": [
+      "speech"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:21.00",
+    "end": "00:24.00",
+    "labels": [
+      "speech"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:24.00",
+    "end": "00:27.00",
+    "labels": [
+      "speech"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:27.00",
+    "end": "00:30.00",
+    "labels": [
+      "speech"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:30.00",
+    "end": "00:33.00",
+    "labels": [
+      "activity"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:33.00",
+    "end": "00:36.00",
+    "labels": [
+      "speech"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:36.00",
+    "end": "00:39.00",
+    "labels": [
+      "speech"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:39.00",
+    "end": "00:42.00",
+    "labels": [
+      "speech"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:42.00",
+    "end": "00:45.00",
+    "labels": [
+      "speech"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:45.00",
+    "end": "00:48.00",
+    "labels": [
+      "speech"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:48.00",
+    "end": "00:51.00",
+    "labels": [
+      "activity"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:51.00",
+    "end": "00:54.00",
+    "labels": [
+      "activity"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:54.00",
+    "end": "00:57.00",
+    "labels": [
+      "speech"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "00:57.00",
+    "end": "01:00.00",
+    "labels": [
+      "speech"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "01:00.00",
+    "end": "01:03.00",
+    "labels": [
+      "speech"
+    ]
+  },
+  {
+    "name": "d52e282b42abc4978f0fcb17d773f4d7/2026/12/21/083000.000000000-2db53a19c05fa8cd.wav",
+    "start": "01:03.00",
+    "end": "01:06.00",
+    "labels": [
+      "speech"
+    ]
+  }
+]
