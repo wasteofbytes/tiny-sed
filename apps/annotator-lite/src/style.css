@@ -1,0 +1,31 @@
+@import "../../annotator/src/index.css";
+@import "../../annotator/src/App.css";
+@source "../../annotator/src/components/ui";
+
+main { width: min(620px, 100% - 32px); padding-top: clamp(16px, 4svh, 42px); }
+.progress, .choices span, .complete p { display: flex; align-items: center; }
+.progress { gap: 12px; font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
+.progress strong { font-weight: 600; color: var(--foreground); }
+.progress span:last-child { margin-left: auto; font-size: 13px; }
+.plot { height: clamp(112px, 19svh, 195px); }
+.controls, .choices { display: grid; gap: 10px; }
+.controls { grid-template-columns: 1fr 1fr; }
+.choices { margin-top: 20px; }
+.choices button { height: clamp(56px, 8svh, 72px); padding: 0 20px; justify-content: start; gap: 12px; font-size: 17px; touch-action: manipulation; }
+.choices button > svg { width: 21px; height: 21px; }
+.choices span { gap: 6px; margin-left: auto; font-size: 13px; }
+.choices button[data-suggested=true] { border-color: var(--primary); background: #efedff; color: #4738bc; box-shadow: inset 0 0 0 1px var(--primary); }
+.choices button[aria-pressed=true] { border-color: #198562; background: #eefff7; color: #15664c; }
+.complete { padding: 32px 0; text-align: center; }
+.complete p { justify-content: center; gap: 8px; margin-bottom: 20px; color: var(--foreground); }
+
+@media (max-width: 580px) {
+  main { padding: 16px 0; }
+  .source { grid-template-columns: 145px minmax(0, 1fr); gap: 8px; }
+  [data-slot=select-content] { width: min(360px, 100vw - 32px); }
+  .progress { flex-wrap: wrap; gap: 2px 8px; }
+  .progress span:first-of-type { order: 1; width: 100%; font-size: 13px; }
+  .choices { margin-top: 14px; }
+  .choices button { padding: 0 14px; font-size: 16px; }
+  .choices span { font-size: 12px; }
+}

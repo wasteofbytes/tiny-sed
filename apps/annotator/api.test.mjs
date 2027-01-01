@@ -54,7 +54,7 @@ function put(url, rows, etag) {
 }
 
 test('only full clips are offered with recording-relative times', () => {
-  assert.deepEqual([300, 12, 4.999, 5].map(clipCount), [60, 2, 0, 1])
+  assert.deepEqual([300, 12, 4.999, 5].map(duration => clipCount(duration)), [60, 2, 0, 1])
   assert.deepEqual([0, 55, 60, 190, 195].map(clock), ['00:00.00', '00:55.00', '01:00.00', '03:10.00', '03:15.00'])
 })
 

@@ -1,0 +1,12 @@
+{
+  "name": "annotator-lite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=../annotator/.env server.mjs --dev",
+    "start": "node --env-file=../annotator/.env server.mjs",
+    "build": "../annotator/node_modules/.bin/tsc -p tsconfig.json && ../annotator/node_modules/.bin/vite build",
+    "lint": "../annotator/node_modules/.bin/oxlint -c ../annotator/.oxlintrc.json",
+    "test": "node --test"
+  }
+}

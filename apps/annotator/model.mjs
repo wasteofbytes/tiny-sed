@@ -3,7 +3,7 @@ import { score } from './src/predict.mjs'
 const precisionTarget = 0.95
 
 // Fit standardized, L2-regularized logistic regression on this training fold only.
-function fit(rows) {
+export function fit(rows) {
   if (!rows.some(r => r.y) || !rows.some(r => !r.y)) return null
   const n = rows.length
   const mean = rows[0].x.map((_, j) => rows.reduce((s, r) => s + r.x[j], 0) / n)
@@ -31,18 +31,24 @@ function fit(rows) {
 }
 
 // Keep every clip of a recording on the same side of each split.
-function heldOut(rows, tune) {
+export function* recordingFolds(rows) {
   const names = [...new Set(rows.map(r => r.name))]
   const folds = new Map(names.map((name, i) => [name, i % 10]))
-  const predictions = []
   for (const fold of new Set(folds.values())) {
     const training = rows.filter(r => folds.get(r.name) !== fold)
+    const test = rows.filter(r => folds.get(r.name) === fold)
+    yield { training, test }
+  }
+}
+
+function heldOut(rows, tune) {
+  const predictions = []
+  for (const { training, test } of recordingFolds(rows)) {
     const model = fit(training)
     if (!model) return []
     // The test recording must also stay out of threshold selection.
     const threshold = tune ? chooseThreshold(heldOut(training, false)) : 0
-    for (const row of rows) {
-      if (folds.get(row.name) !== fold) continue
+    for (const row of test) {
       const value = score(model, row.x)
       if (value >= threshold) predictions.push({ ...row, value })
     }
@@ -50,15 +56,15 @@ function heldOut(rows, tune) {
   return predictions
 }
 
-function chooseThreshold(predictions) {
+export function chooseThreshold(predictions, target = precisionTarget, minimum = 0.90) {
   predictions.sort((a, b) => b.value - a.value)
   let correct = 0
   let threshold = Infinity
   for (let i = 0; i < predictions.length; i++) {
     const { value, y } = predictions[i]
-    if (value < 0.90) break
+    if (value < minimum) break
     correct += y
-    if (value !== predictions[i + 1]?.value && correct / (i + 1) >= precisionTarget) threshold = value
+    if (value !== predictions[i + 1]?.value && correct / (i + 1) >= target) threshold = value
   }
   return threshold
 }

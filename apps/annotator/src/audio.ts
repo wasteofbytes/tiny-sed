@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
-export function useAudio(url: string) {
-  const [buffer, setBuffer] = useState<AudioBuffer>()
+type Recording = { url: string, buffer?: AudioBuffer, error?: string }
+
+export function useAudio(url: string, autoplay?: { start: number, duration: number }) {
+  const [recording, setRecording] = useState<Recording>()
+  const buffer = recording?.url === url ? recording.buffer : undefined
+  const error = recording?.url === url ? recording.error : undefined
   const [position, setPosition] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const [error, setError] = useState('')
+  const [blocked, setBlocked] = useState(false)
   const context = useRef<AudioContext | null>(null)
   const source = useRef<AudioBufferSourceNode | null>(null)
   const frame = useRef(0)
@@ -16,20 +20,24 @@ export function useAudio(url: string) {
       if (!res.ok) throw new Error()
       const bytes = await res.arrayBuffer()
       const data = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(bytes)
-      if (!controller.signal.aborted) setBuffer(data)
+      if (!controller.signal.aborted) setRecording({ url, buffer: data })
     }
     load().catch(() => {
-      if (!controller.signal.aborted) setError('Could not load this recording. Reload to try again.')
+      if (!controller.signal.aborted) setRecording({ url, error: 'Could not load this recording. Reload to try again.' })
     })
     return () => {
       controller.abort()
       cancelAnimationFrame(frame.current)
       source.current?.stop()
       source.current = null
-      void context.current?.close()
-      context.current = null
     }
   }, [url])
+
+  // Keep the user-activated context when advancing to another recording.
+  useEffect(() => () => {
+    void context.current?.close()
+    context.current = null
+  }, [])
 
   function pause() {
     cancelAnimationFrame(frame.current)
@@ -45,16 +53,14 @@ export function useAudio(url: string) {
 
   function play(start: number, end: number) {
     if (!buffer || end <= start) return
-    pause()
+    seek(start)
     const ctx = context.current ??= new AudioContext()
-    void ctx.resume().catch(() => setError('Audio playback was blocked.'))
     const node = ctx.createBufferSource()
     node.buffer = buffer
     node.connect(ctx.destination)
     source.current = node
     const began = ctx.currentTime
     node.start(began, start, end - start)
-    setPlaying(true)
     function tick() {
       if (source.current !== node) return
       const time = start + ctx.currentTime - began
@@ -62,8 +68,27 @@ export function useAudio(url: string) {
       if (time < end) frame.current = requestAnimationFrame(tick)
       else pause()
     }
-    tick()
+    setBlocked(ctx.state !== 'running')
+    void ctx.resume().then(() => {
+      if (source.current !== node) return
+      setBlocked(false)
+      setPlaying(true)
+      tick()
+    }).catch(() => {
+      if (source.current !== node) return
+      pause()
+      setBlocked(true)
+      if (!autoplay) setRecording({ url, error: 'Audio playback was blocked.' })
+    })
   }
 
-  return { buffer, position, playing, error, play, pause, seek }
+  const playClip = useEffectEvent(play)
+  const { start, duration } = autoplay ?? {}
+  useEffect(() => {
+    if (!buffer || start === undefined || !duration) return
+    const id = requestAnimationFrame(() => playClip(start, start + duration))
+    return () => cancelAnimationFrame(id)
+  }, [buffer, start, duration])
+
+  return { buffer, position, playing, error, blocked, play, pause, seek }
 }

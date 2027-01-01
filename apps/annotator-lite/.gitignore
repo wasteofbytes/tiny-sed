@@ -1,0 +1,8 @@
+.env*
+node_modules/
+dist/
+/data/*
+!/data/annotations/
+/data/annotations/*
+!/data/annotations/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json
+!/data/annotations/.gitkeep

@@ -9,7 +9,7 @@ function version(rows) {
   return '"' + createHash('sha256').update(JSON.stringify(rows)).digest('hex') + '"'
 }
 
-export function createApi(client, directory, model = null) {
+export function createApi(client, directory, model = null, format) {
   const api = express.Router()
   let listing
 
@@ -35,8 +35,15 @@ export function createApi(client, directory, model = null) {
   }
 
   api.get('/files', async (_req, res) => {
-    const files = await list(res.locals.prefix)
-    res.json([...files.values()].map(({ name, key, duration }) => ({ name, key, duration })))
+    const { prefix, filename } = res.locals
+    const files = await list(prefix)
+    // Lite needs the day's progress to skip completed recordings without a request per file.
+    const reviews = format && Map.groupBy(load(filename, prefix, format), row => row.name)
+    res.set('Cache-Control', 'no-store').json([...files.values()].map(({ name, key, duration }) => {
+      if (!reviews) return { name, key, duration }
+      const rows = reviews.get(key) ?? []
+      return { name, key, duration, rows, etag: version(rows) }
+    }))
   })
 
   api.param('name', async (_req, res, next, name) => {
@@ -61,16 +68,16 @@ export function createApi(client, directory, model = null) {
 
   api.get('/annotations/:name', (_req, res) => {
     const { filename, prefix, recording } = res.locals
-    const rows = load(filename, prefix).filter(row => row.name === recording.key)
+    const rows = load(filename, prefix, format).filter(row => row.name === recording.key)
     res.set({ ETag: version(rows), 'Cache-Control': 'no-store, no-transform' }).json(rows)
   })
 
   api.put('/annotations/:name', express.json({ limit: '1mb' }), (req, res) => {
     const { filename, prefix, recording } = res.locals
-    if (!validRows(req.body, prefix, recording)) return res.sendStatus(400)
+    if (!validRows(req.body, prefix, recording, format)) return res.sendStatus(400)
 
     // Keep the read/check/rename synchronous so concurrent requests cannot interleave.
-    const all = load(filename, prefix)
+    const all = load(filename, prefix, format)
     const current = all.filter(row => row.name === recording.key)
     if (req.get('if-match') !== version(current)) return res.sendStatus(412)
     const next = all.filter(row => row.name !== recording.key).concat(req.body)

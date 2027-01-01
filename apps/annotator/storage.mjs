@@ -21,16 +21,18 @@ export function seconds(time) {
   return Number(minutes) * 60 + Number(remainder)
 }
 
-export function validRows(rows, prefix, recording) {
+export function validRows(rows, prefix, recording, format) {
+  const duration = format?.clipSeconds ?? clipSeconds
   const seen = new Set()
   return Array.isArray(rows) && rows.every(row => {
     if (!row || Object.keys(row).length !== 4 || typeof row.name !== 'string' ||
         !row.name.startsWith(prefix) || !wav.test(row.name.slice(prefix.length)) ||
         typeof row.start !== 'string' || !Array.isArray(row.labels)) return false
     const start = seconds(row.start)
-    const end = start + clipSeconds
-    if (start < 0 || start % clipSeconds !== 0 || row.start !== clock(start) || row.end !== clock(end)) return false
+    const end = start + duration
+    if (start < 0 || start % duration !== 0 || row.start !== clock(start) || row.end !== clock(end)) return false
     if (recording && (row.name !== recording.key || end > recording.duration)) return false
+    if (format?.labels && (row.labels.length !== 1 || !format.labels.includes(row.labels[0]))) return false
     const id = row.name + ':' + row.start
     if (seen.has(id)) return false
     seen.add(id)
@@ -39,10 +41,10 @@ export function validRows(rows, prefix, recording) {
   })
 }
 
-export function load(filename, prefix) {
+export function load(filename, prefix, format) {
   try {
     const rows = JSON.parse(readFileSync(filename, 'utf8'))
-    if (!validRows(rows, prefix)) throw new Error('Invalid annotations')
+    if (!validRows(rows, prefix, undefined, format)) throw new Error('Invalid annotations')
     return rows
   } catch (error) {
     if (error.code === 'ENOENT') return []
@@ -54,13 +56,13 @@ export function prefixFor(date) {
   return recorder + '/' + date.replaceAll('-', '/') + '/'
 }
 
-export function* days(directory) {
+export function* days(directory, format) {
   if (!existsSync(directory)) return
   for (const file of readdirSync(directory).sort()) {
     if (!/^\d{4}-\d{2}-\d{2}\.json$/.test(file)) continue
     const filename = join(directory, file)
     const prefix = prefixFor(file.slice(0, 10))
-    yield { filename, prefix, rows: load(filename, prefix) }
+    yield { filename, prefix, rows: load(filename, prefix, format) }
   }
 }
 

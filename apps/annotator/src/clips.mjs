@@ -1,7 +1,7 @@
 export const clipSeconds = 5
 
-export function clipCount(duration) {
-  return Math.floor(duration / clipSeconds)
+export function clipCount(duration, seconds = clipSeconds) {
+  return Math.floor(duration / seconds)
 }
 
 export function clock(seconds) {

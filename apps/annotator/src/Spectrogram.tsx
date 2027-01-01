@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { LoaderCircle } from 'lucide-react'
-import { clipSeconds, clock } from './clips.mjs'
+import { clipSeconds as defaultSeconds, clock } from './clips.mjs'
 
 type Props = {
-  buffer?: AudioBuffer, start: number, position: number,
+  buffer?: AudioBuffer, start: number, position: number, clipSeconds?: number,
   onFeatures: (features: { start: number, values: number[] }) => void,
 }
 
-export default function Spectrogram({ buffer, start, position, onFeatures }: Props) {
+export default function Spectrogram({ buffer, start, position, onFeatures, clipSeconds = defaultSeconds }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -34,14 +34,14 @@ export default function Spectrogram({ buffer, start, position, onFeatures }: Pro
       const ratio = Math.min(devicePixelRatio, 2)
       const width = Math.round(contentRect.width * ratio)
       const height = Math.round(contentRect.height * ratio)
-      if (width && height) fft.postMessage({ samples, rate, width, height })
+      if (width && height) fft.postMessage({ samples, rate, width, height, clipSeconds })
     })
     observer.observe(el)
     return () => {
       observer.disconnect()
       fft.terminate()
     }
-  }, [buffer, start, onFeatures])
+  }, [buffer, start, onFeatures, clipSeconds])
 
   return <div className="spectrum">
     <div className="plot">

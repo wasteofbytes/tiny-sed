@@ -1,0 +1,15 @@
+{
+  "extends": "../annotator/tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo",
+    "types": [],
+    "paths": {
+      "@/*": ["../annotator/src/*"],
+      "react": ["../annotator/node_modules/@types/react"],
+      "react/*": ["../annotator/node_modules/@types/react/*"],
+      "react-dom/*": ["../annotator/node_modules/@types/react-dom/*"],
+      "lucide-react": ["../annotator/node_modules/lucide-react"]
+    }
+  },
+  "include": ["src", "../annotator/node_modules/vite/client.d.ts"]
+}

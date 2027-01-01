@@ -1,5 +1,4 @@
 import FFT from 'fft.js'
-import { clipSeconds } from './clips.mjs'
 import { clipFeatures, rate as recorderRate } from './frames.mjs'
 
 const size = 1024
@@ -24,7 +23,7 @@ const palette = new Uint32Array(colors.buffer)
 let analyzed = false
 
 self.onmessage = ({ data }) => {
-  const { samples, rate, width, height } = data
+  const { samples, rate, width, height, clipSeconds } = data
   const pixels = new Uint32Array(width * height)
   const column = new Float32Array(size / 2)
   const scale = Math.log1p(rate / 1400)
