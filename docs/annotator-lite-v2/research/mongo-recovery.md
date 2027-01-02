@@ -1,0 +1,21 @@
+# Recovering MongoDB after losing a Compose host
+
+For a small standalone server, pause writes, take a full dump and keep dated, [encrypted copies off the host](https://www.mongodb.com/resources/basics/disaster-recovery). While writes are paused, record expected collections, counts and index definitions for the restore test. Schedule backups around how much work you can afford to lose. [Writes after the last recoverable copy are lost](https://www.mongodb.com/docs/manual/tutorial/backup-and-restore-tools/).
+
+## What survives
+
+- Mount MongoDB’s data directory on a **named volume**. [Compose up](https://docs.docker.com/reference/cli/docker/compose/up/) preserves mounted volumes during recreation. Ordinary [Compose down](https://docs.docker.com/reference/cli/docker/compose/down/) leaves the named volume for the next start. `down -v` removes project-managed volumes and leaves external volumes alone.
+- Recreating a deleted [local volume](https://docs.docker.com/engine/storage/volumes/) gives you fresh storage. **Losing the host disk** destroys its local volumes and any backups kept only there.
+- For a **portable export**, [`mongoexport`](https://www.mongodb.com/docs/database-tools/mongoexport/) writes one collection’s data as JSON or CSV for reimport. Those records alone cannot reconstruct collection options, indexes or a consistent state across collections.
+
+## Taking a consistent backup
+
+- On a **standalone server**, keep `mongod` running and stop all writes for the entire [`mongodump`](https://www.mongodb.com/docs/database-tools/mongodump/) operation. A standalone lacks the replication log required by `--oplog`. Concurrent writes can leave collections reflecting different times. The dump includes BSON documents, collection options and index definitions. A [full dump excludes the `local` database](https://www.mongodb.com/docs/manual/tutorial/backup-and-restore-tools/).
+- On a **replica set accepting writes**, take a [full member dump with `--oplog`](https://www.mongodb.com/docs/database-tools/mongodump/) and restore it with [`--oplogReplay`](https://www.mongodb.com/docs/database-tools/mongorestore/). Omit database filters and namespace remapping. Replay covers writes during the dump. It cannot recover later writes. Collection renames can abort the dump.
+- On either topology, an [atomic filesystem snapshot](https://www.mongodb.com/docs/manual/core/backups/) can capture writes already on disk when journaling is enabled and the journal and data share a logical volume. For [separate WiredTiger volumes](https://www.mongodb.com/docs/manual/tutorial/backup-with-filesystem-snapshots/), flush writes to disk and lock the database until both snapshots finish. An ordinary file copy requires writes to stop throughout. Recovery is limited to the captured state.
+
+## Proving the restore works
+
+1. Retrieve the off-host copy for an [isolated test restore](https://www.mongodb.com/docs/manual/tutorial/backup-and-restore-tools/) with fresh storage. For full dumps, [match the source server version and feature compatibility setting](https://www.mongodb.com/docs/database-tools/mongorestore/mongorestore-behavior-access-usage/) and use the same Database Tools release for dump and restore. Cross-version restores can corrupt metadata.
+2. Explicitly target the empty test instance with [`mongorestore --stopOnError`](https://www.mongodb.com/docs/database-tools/mongorestore/), adding replay for an oplog dump. Require zero failures and successful index rebuilds. For a [physical snapshot](https://www.mongodb.com/docs/manual/tutorial/backup-with-filesystem-snapshots/), restore the files to fresh storage before starting the test server.
+3. After replay and indexing, compare [collection names and options](https://www.mongodb.com/docs/manual/reference/method/db.getcollectioninfos/), [`countDocuments({})`](https://www.mongodb.com/docs/manual/reference/method/db.collection.countdocuments/) and [`getIndexes()` keys and options](https://www.mongodb.com/docs/manual/reference/method/db.collection.getindexes/) against the expected state at the recovery point. Check a known record through the application with writes disabled. Record the recovery time and any discrepancies.
