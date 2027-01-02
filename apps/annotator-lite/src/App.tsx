@@ -7,6 +7,7 @@ import { clock } from '@/clips.mjs'
 import { useAudio } from '@/audio'
 import Spectrogram from '@/Spectrogram'
 import { format, count, nextClip } from './clips.mjs'
+import { levelClip } from './playback.mjs'
 import { predict } from './predict.mjs'
 
 type Review = { name: string, start: string, end: string, labels: string[] }
@@ -29,7 +30,7 @@ function Player({ path, file, clip, model, saving, error, previous, save }: {
   previous?: () => void, save: (label: string) => void,
 }) {
   const start = clip * duration
-  const audio = useAudio('/api/audio/' + path, { start, duration })
+  const audio = useAudio('/api/audio/' + path, { start, duration, gap: 0.5, levelClip })
   const [features, setFeatures] = useState<{ key: string, start: number, values: number[] }>()
   const onFeatures = useCallback((data: { start: number, values: number[] }) => {
     setFeatures({ key: file.key, ...data })

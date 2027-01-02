@@ -19,7 +19,9 @@ Open [Lite](http://127.0.0.1:3001). For development, use `npm run dev` on [port 
 
 Pick a date or keep today’s UTC date. Lite plays the first unreviewed clip. If your browser blocks autoplay, tap **Start audio**. Use **Replay** to hear the clip again.
 
-Tap one label to save and play the next unreviewed clip across the day’s recordings. Use **Previous** to correct a label.
+Start with your earphone volume low. Lite reduces low-frequency rumble, adjusts each clip's playback level and limits peaks before it plays. Very quiet clips may stay quieter because the boost is capped. The original recording, spectrogram and model inputs stay unchanged.
+
+Tap one label to save and advance to the next unreviewed clip across the day’s recordings. Lite pauses for half a second before playback. **Replay** starts immediately. Use **Previous** to correct a label.
 
 - **Speech** applies whenever speech is audible, even over other activity.
 - **Activity** covers other events without speech.

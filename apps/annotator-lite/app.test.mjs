@@ -8,8 +8,35 @@ import { join } from 'node:path'
 import { createApi } from '../annotator/api.mjs'
 import { spaces, prefixFor } from '../annotator/storage.mjs'
 import { count, format, nextClip } from './src/clips.mjs'
+import { levelClip } from './src/playback.mjs'
 import { predict } from './src/predict.mjs'
 import { trainLite } from './train.mjs'
+
+test('playback brings soft and loud clips to the same level without boosting near-silence indefinitely', () => {
+  const rate = 24000
+  function tone(amplitude) {
+    const samples = Float32Array.from({ length: 3 * rate }, (_, i) =>
+      amplitude * Math.sin(2 * Math.PI * 440 * i / rate))
+    levelClip(samples, rate)
+    assert.equal(Math.abs(samples[0]), 0)
+    assert.equal(Math.abs(samples.at(-1)), 0)
+    return Math.sqrt(samples.reduce((sum, s) => sum + s * s, 0) / samples.length)
+  }
+  const quiet = tone(0.002)
+  assert.ok(quiet > 0.01 && quiet < 0.017)
+  assert.ok(Math.abs(quiet - tone(0.9)) < 0.0001)
+  assert.equal(tone(0), 0)
+  assert.ok(tone(0.000001) < 0.000025)
+})
+
+test('a loud transient after silence is limited from the very first sample', () => {
+  const samples = new Float32Array(72000)
+  samples[60000] = -1
+  levelClip(samples, 24000)
+  assert.ok(samples.every(value => Math.abs(value) <= 0.08))
+  assert.ok(samples[60000] < -0.07)
+  assert.ok(samples.subarray(0, 60000).every(value => value === 0))
+})
 
 test('only full clips play, skipping reviews and wrapping around the day', () => {
   assert.deepEqual([2.99, 3, 8.999, 300].map(duration => count({ duration })), [0, 1, 2, 100])

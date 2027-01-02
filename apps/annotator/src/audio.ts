@@ -1,8 +1,12 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 type Recording = { url: string, buffer?: AudioBuffer, error?: string }
+type Autoplay = {
+  start: number, duration: number, gap: number
+  levelClip?: (samples: Float32Array, rate: number) => void
+}
 
-export function useAudio(url: string, autoplay?: { start: number, duration: number }) {
+export function useAudio(url: string, autoplay?: Autoplay) {
   const [recording, setRecording] = useState<Recording>()
   const buffer = recording?.url === url ? recording.buffer : undefined
   const error = recording?.url === url ? recording.error : undefined
@@ -51,19 +55,30 @@ export function useAudio(url: string, autoplay?: { start: number, duration: numb
     setPosition(time)
   }
 
-  function play(start: number, end: number) {
+  function play(start: number, end: number, delay = 0) {
     if (!buffer || end <= start) return
     seek(start)
     const ctx = context.current ??= new AudioContext()
     const node = ctx.createBufferSource()
-    node.buffer = buffer
+    let offset = start
+    if (autoplay?.levelClip) {
+      const rate = buffer.sampleRate
+      const clip = ctx.createBuffer(1, Math.round((end - start) * rate), rate)
+      const samples = clip.getChannelData(0)
+      buffer.copyFromChannel(samples, 0, Math.round(start * rate))
+      autoplay.levelClip(samples, rate)
+      node.buffer = clip
+      offset = 0
+    } else {
+      node.buffer = buffer
+    }
     node.connect(ctx.destination)
     source.current = node
-    const began = ctx.currentTime
-    node.start(began, start, end - start)
+    const began = ctx.currentTime + delay
+    node.start(began, offset, end - start)
     function tick() {
       if (source.current !== node) return
-      const time = start + ctx.currentTime - began
+      const time = start + Math.max(0, ctx.currentTime - began)
       setPosition(Math.min(time, end))
       if (time < end) frame.current = requestAnimationFrame(tick)
       else pause()
@@ -83,12 +98,13 @@ export function useAudio(url: string, autoplay?: { start: number, duration: numb
   }
 
   const playClip = useEffectEvent(play)
-  const { start, duration } = autoplay ?? {}
+  const { start, duration, gap } = autoplay ?? {}
   useEffect(() => {
     if (!buffer || start === undefined || !duration) return
-    const id = requestAnimationFrame(() => playClip(start, start + duration))
+    const delay = context.current ? gap : 0
+    const id = requestAnimationFrame(() => playClip(start, start + duration, delay))
     return () => cancelAnimationFrame(id)
-  }, [buffer, start, duration])
+  }, [buffer, start, duration, gap])
 
   return { buffer, position, playing, error, blocked, play, pause, seek }
 }
